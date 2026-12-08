@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administración de Usuarios - PIBE LOGISTIC</title>
+    <link rel="icon" type="image/png" href="../image/FINANZAS.jpg">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="../css/estilos.css">
+    <link rel="stylesheet" href="../css/usuarios.css">
+</head>
+<body class="p-4">
+
+    <!-- BARRA DE PESTANAS Y USUARIO ACTIVO (se dibuja desde js/comun/sesion.js) -->
+    <div id="barra-navegacion"></div>
+
+    <div class="max-w-7xl mx-auto bg-white p-6 shadow-2xl border-2 border-black">
+
+        <!-- ENCABEZADO -->
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-4 pb-3 border-b-2 border-black">
+            <div class="flex items-center gap-3">
+                <img src="../image/LOGO.jpg" alt="Logo PIBE LOGISTIC" class="w-14 h-12 object-contain">
+                <div>
+                    <h2 class="text-lg font-bold text-gray-900">ADMINISTRACIÓN DE USUARIOS</h2>
+                    <p class="text-[11px] text-gray-600">Alta, modificación, accesos, ubicaciones y conceptos de cada usuario</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span id="estado-firebase" class="estado-firebase">Conectando...</span>
+                <button id="btn-cargar-base" onclick="cargarUsuariosIniciales()" class="hidden px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] rounded shadow">CARGAR USUARIOS INICIALES A FIREBASE</button>
+                <button onclick="nuevoUsuario()" class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded shadow">+ NUEVO USUARIO</button>
+            </div>
+        </div>
+
+        <div id="aviso-firebase" class="aviso hidden"></div>
+
+        <div class="grid grid-cols-12 gap-5">
+
+            <!-- ===================== LISTA DE USUARIOS ===================== -->
+            <div class="col-span-12 lg:col-span-5">
+                <input type="text" id="buscar-usuario" class="w-full border-2 border-gray-300 p-2 text-xs rounded mb-2 uppercase" placeholder="Buscar por nombre, usuario o área..." oninput="dibujarListaUsuarios()">
+                <div class="tabla-usuarios-contenedor">
+                    <table class="tabla-usuarios">
+                        <thead>
+                            <tr>
+                                <th>USUARIO</th>
+                                <th>NOMBRE</th>
+                                <th>ÁREA</th>
+                                <th>UBICACIÓN</th>
+                                <th>ESTADO</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lista-usuarios"></tbody>
+                    </table>
+                </div>
+                <p id="contador-usuarios" class="text-[11px] text-gray-500 mt-1"></p>
+            </div>
+
+            <!-- ===================== EDITOR ===================== -->
+            <div class="col-span-12 lg:col-span-7">
+                <div id="editor-vacio" class="editor-vacio">
+                    Selecciona un usuario de la lista para modificarlo,<br>o presiona <b>+ NUEVO USUARIO</b> para crear uno.
+                </div>
+
+                <div id="editor-usuario" class="hidden">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 id="titulo-editor" class="text-sm font-bold text-gray-900">NUEVO USUARIO</h3>
+                        <div class="flex items-center gap-2">
+                            <label class="text-[11px] font-bold text-gray-700">Copiar permisos de:</label>
+                            <select id="copiar-de" class="border border-gray-400 p-1 text-[11px] rounded" onchange="copiarPermisosDe(this.value)">
+                                <option value="">-- ELEGIR --</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 1. DATOS GENERALES -->
+                    <div class="seccion">
+                        <div class="seccion-titulo">1. DATOS GENERALES</div>
+                        <div class="grid grid-cols-2 gap-3 p-3">
+                            <div class="col-span-2">
+                                <label class="etiqueta">Nombre completo *</label>
+                                <input type="text" id="u-nombre" class="campo uppercase">
+                            </div>
+                            <div>
+                                <label class="etiqueta">Área *</label>
+                                <input type="text" id="u-area" class="campo uppercase" list="lista-areas">
+                                <datalist id="lista-areas"></datalist>
+                            </div>
+                            <div>
+                                <label class="etiqueta">Empresa</label>
+                                <input type="text" id="u-empresa" class="campo uppercase" value="PIBE">
+                            </div>
+                            <div class="col-span-2">
+                                <label class="etiqueta">Jefe directo (autoriza) *</label>
+                                <input type="text" id="u-jefe" class="campo uppercase" list="lista-jefes">
+                                <datalist id="lista-jefes"></datalist>
+                            </div>
+                            <div>
+                                <label class="etiqueta">Usuario (para entrar) *</label>
+                                <input type="text" id="u-usuario" class="campo lowercase" placeholder="ej. j.perez" autocomplete="off">
+                            </div>
+                            <div>
+                                <label class="etiqueta">Contraseña *</label>
+                                <div class="flex gap-1">
+                                    <input type="password" id="u-password" class="campo" autocomplete="new-password">
+                                    <button type="button" class="btn-chico" onclick="alternarPassword()">VER</button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="etiqueta">Prefijo de folio (4 caracteres) *</label>
+                                <input type="text" id="u-prefijo" class="campo uppercase" maxlength="4" placeholder="ej. PLAD">
+                            </div>
+                            <div class="flex items-end">
+                                <label class="interruptor">
+                                    <input type="checkbox" id="u-activo" checked>
+                                    <span>Usuario activo (puede iniciar sesión)</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. ACCESOS -->
+                    <div class="seccion">
+                        <div class="seccion-titulo">2. ACCESOS AL GESTOR (PESTAÑAS QUE PUEDE VER)</div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3" id="u-accesos">
+                            <label class="opcion"><input type="checkbox" value="generador"> Generador de solicitudes</label>
+                            <label class="opcion"><input type="checkbox" value="cuentas"> Cuentas</label>
+                            <label class="opcion"><input type="checkbox" value="control"> Control de solicitudes</label>
+                            <label class="opcion opcion-admin"><input type="checkbox" value="usuarios"> Usuarios (Sistemas)</label>
+                        </div>
+                    </div>
+
+                    <!-- 3. TIPOS DE GASTO -->
+                    <div class="seccion">
+                        <div class="seccion-titulo">3. TIPOS DE GASTO PERMITIDOS</div>
+                        <div class="grid grid-cols-3 gap-2 p-3" id="u-tipos-gasto"></div>
+                    </div>
+
+                    <!-- 4. UBICACIONES -->
+                    <div class="seccion">
+                        <div class="seccion-titulo">4. UBICACIONES (FF Y PLAZAS)</div>
+                        <div class="p-3">
+                            <label class="opcion opcion-todas mb-2">
+                                <input type="checkbox" id="u-ubi-todas" onchange="alCambiarUbicaciones()"> TODAS LAS UBICACIONES
+                            </label>
+                            <p class="text-[10.5px] text-gray-500 mb-2">Marca un FF para darle todas sus plazas, o marca solo las plazas que necesite.</p>
+                            <div class="grid grid-cols-2 md:grid-cols-3 gap-2" id="u-ubicaciones"></div>
+                        </div>
+                    </div>
+
+                    <!-- 5. CONCEPTOS -->
+                    <div class="seccion">
+                        <div class="seccion-titulo flex justify-between items-center">
+                            <span>5. CONCEPTOS DE PAGO PERMITIDOS</span>
+                            <span id="contador-conceptos" class="text-[10.5px] font-normal"></span>
+                        </div>
+                        <div class="p-3">
+                            <div class="flex flex-wrap gap-2 mb-2">
+                                <input type="text" id="buscar-concepto" class="flex-1 border border-gray-400 p-1 text-[11px] rounded uppercase" placeholder="Filtrar conceptos..." oninput="filtrarConceptos()">
+                                <button type="button" class="btn-chico" onclick="marcarConceptos(true)">MARCAR TODOS</button>
+                                <button type="button" class="btn-chico" onclick="marcarConceptos(false)">QUITAR TODOS</button>
+                            </div>
+                            <div class="lista-conceptos" id="u-conceptos"></div>
+                        </div>
+                    </div>
+
+                    <!-- BOTONES -->
+                    <div class="flex justify-between items-center mt-4">
+                        <button id="btn-eliminar" onclick="eliminarUsuarioActual()" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded shadow">ELIMINAR USUARIO</button>
+                        <div class="flex gap-2">
+                            <button onclick="cancelarEdicion()" class="px-4 py-2 bg-gray-500 hover:bg-gray-600 text-white font-bold text-xs rounded shadow">CANCELAR</button>
+                            <button id="btn-guardar" onclick="guardarUsuarioActual()" class="px-6 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded shadow">GUARDAR CAMBIOS</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script src="../js/firebase-config.js"></script>
+    <script src="../js/datos/usuarios.js"></script>
+    <script src="../js/datos/catalogos.js"></script>
+    <script src="../js/comun/utilidades.js"></script>
+    <script src="../js/comun/permisos.js"></script>
+    <script src="../js/comun/almacenamiento.js"></script>
+    <script src="../js/comun/sesion.js"></script>
+    <script src="../js/comun/usuarios-servicio.js"></script>
+    <script src="../js/paginas/usuarios.js"></script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+/* ESTILOS DE IMPRESION: solo se imprime la vista de la solicitud */
+
+    @media print {
+    @page {
+        size: letter;
+        margin: 0mm;
+    }
+
+    body > *:not(#modal-detalle-solicitud) {
+        display: none !important;
+    }
+
+    #modal-detalle-solicitud {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        background: white !important;
+        display: block !important;
+        z-index: 99999 !important;
+    }
+
+    #modal-detalle-solicitud .flex.justify-between.items-center.px-6.py-3 {
+        display: none !important;
+    }
+
+    #contenido-detalle-modal {
+        display: block !important;
+        visibility: visible !important;
+        background: white !important;
+        padding: 4mm !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        max-height: none !important;
+    }
+
+    #contenido-detalle-modal * {
+        visibility: visible !important;
+    }
+
+    #contenido-detalle-modal > div {
+        border: 1px solid #333 !important;
+        padding: 5px !important;
+        font-size: 9.5px !important;
+    }
+
+    #contenido-detalle-modal table td.desc-col {
+        width: 58% !important;
+        word-break: break-word !important;
+        white-space: normal !important;
+    }
+
+    #contenido-detalle-modal table th, 
+    #contenido-detalle-modal table td {
+        padding: 3px 5px !important;
+        font-size: 9.5px !important;
+        border: 1px solid #666 !important;
+    }
+
+    .no-print { display: none !important; }
+}

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cuentas de Beneficiarios - PIBE LOGISTIC</title>
+    <link rel="icon" type="image/png" href="../image/FINANZAS.jpg">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="../css/estilos.css">
+    <link rel="stylesheet" href="../css/impresion.css">
+</head>
+<body class="p-4">
+
+    <!-- BARRA DE PESTANAS Y USUARIO ACTIVO (se dibuja desde js/comun/sesion.js) -->
+    <div id="barra-navegacion"></div>
+
+    <!-- VISTA 2: CUENTAS (DISEÑO ESTILO USERFORM) -->
+    <div id="vista-cuentas" class="max-w-4xl mx-auto bg-[#ece9d8] p-8 shadow-2xl border-2 border-gray-500 font-sans">
+        
+        <!-- ENCABEZADO / LOGO IMAGEN Y BUSCADOR -->
+        <div class="flex items-start gap-6 mb-6">
+            <div class="w-24 h-24 bg-white border-2 border-black flex items-center justify-center shadow-md rounded p-1">
+                <img src="../image/LOGO.jpg" alt="Logo PIBE LOGISTIC" class="w-full h-full object-contain">
+            </div>
+            <div class="flex-1">
+                <label class="block text-xs font-bold text-black mb-1">Buscar beneficiario:</label>
+                <select id="buscador-beneficiario-lista" class="w-full border-2 border-gray-400 p-2 text-xs uppercase bg-white font-bold shadow-inner cursor-pointer" onchange="seleccionarBeneficiarioExistente(this.value)">
+                    <option value="">-- SELECCIONE O BUSQUE BENEFICIARIO --</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="text-center text-xs font-bold text-gray-700 my-4 uppercase tracking-wide">
+            o dar de alta nuevo beneficiario:
+        </div>
+
+        <!-- FORMULARIO DE ALTA -->
+        <div class="space-y-3 text-xs max-w-2xl mx-auto bg-[#f0f0f0] p-6 border-2 border-gray-400 shadow rounded">
+            <div class="grid grid-cols-12 items-center gap-2">
+                <label class="col-span-4 font-bold text-right pr-2">Nombre(s):</label>
+                <div class="col-span-8"><input type="text" id="cta-nombres" class="w-full border border-gray-400 bg-white p-1 text-xs uppercase shadow-inner" placeholder="..."></div>
+            </div>
+            <div class="grid grid-cols-12 items-center gap-2">
+                <label class="col-span-4 font-bold text-right pr-2">Apellido Paterno:</label>
+                <div class="col-span-8"><input type="text" id="cta-appat" class="w-full border border-gray-400 bg-white p-1 text-xs uppercase shadow-inner" placeholder="..."></div>
+            </div>
+            <div class="grid grid-cols-12 items-center gap-2">
+                <label class="col-span-4 font-bold text-right pr-2">Apellido Materno:</label>
+                <div class="col-span-8"><input type="text" id="cta-apmat" class="w-full border border-gray-400 bg-white p-1 text-xs uppercase shadow-inner" placeholder="..."></div>
+            </div>
+            <div class="grid grid-cols-12 items-center gap-2">
+                <label class="col-span-4 font-bold text-right pr-2">Banco Receptor:</label>
+                <div class="col-span-8">
+                    <select id="cta-banco" onchange="actualizarObligatoriosPorBanco()" class="w-full border border-gray-400 bg-white p-1 text-xs uppercase font-bold shadow-inner cursor-pointer">
+                        <option value="">-- SELECCIONE BANCO --</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-12 items-center gap-2">
+                <label class="col-span-4 font-bold text-right pr-2"><span class="marca-obligatorio" style="display:none;color:#dc2626;">* </span>CLABE Interbancaria:</label>
+                <div class="col-span-8"><input type="text" id="cta-clabe" maxlength="18" class="w-full border border-gray-400 bg-white p-1 text-xs shadow-inner" placeholder="18 DÍGITOS..." oninput="soloDigitos(this)"></div>
+            </div>
+            <div class="grid grid-cols-12 items-center gap-2">
+                <label class="col-span-4 font-bold text-right pr-2">No. de Tarjeta:</label>
+                <div class="col-span-8"><input type="text" id="cta-tarjeta" maxlength="16" class="w-full border border-gray-400 bg-white p-1 text-xs shadow-inner" placeholder="16 DÍGITOS..." oninput="soloDigitos(this)"></div>
+            </div>
+            <div class="grid grid-cols-12 items-center gap-2">
+                <label class="col-span-4 font-bold text-right pr-2"><span class="marca-obligatorio" style="display:none;color:#dc2626;">* </span>No. de Cuenta Bancaria:</label>
+                <div class="col-span-8"><input type="text" id="cta-cuenta" class="w-full border border-gray-400 bg-white p-1 text-xs shadow-inner" placeholder="CUENTA BANCARIA..." oninput="soloDigitos(this)"></div>
+            </div>
+
+            <div id="aviso-azteca" class="text-center text-[11px] font-bold" style="display:none;color:#b91c1c;">
+                * Para AZTECA es obligatorio capturar la CLABE Interbancaria y el No. de Cuenta Bancaria.
+            </div>
+
+            <div class="pt-4 flex justify-center">
+                <button onclick="guardarCuenta()" class="px-6 py-2 bg-[#e1dfc5] hover:bg-[#d4d2b8] border-2 border-gray-600 font-bold text-xs text-black shadow active:translate-y-0.5">GUARDAR DATOS</button>
+            </div>
+        </div>
+
+        <!-- LISTADO Y OPCION DE ELIMINAR / IMPORTAR CSV -->
+        <div class="mt-8 pt-4 border-t border-gray-400 flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <input type="file" id="csv-file-input" accept=".csv,.txt" class="text-xs">
+                <button onclick="importarCSV()" class="px-3 py-1 bg-blue-600 text-white font-bold text-[11px] rounded shadow">Importar CSV</button>
+            </div>
+            <button onclick="eliminarTodasLasCuentas()" class="px-3 py-1 bg-red-600 text-white font-bold text-[11px] rounded shadow">Eliminar Mis Cuentas</button>
+        </div>
+
+        <div class="mt-4 overflow-x-auto max-h-60 overflow-y-auto border border-gray-400 bg-white">
+            <table class="min-w-full divide-y divide-gray-200 text-xs">
+                <thead class="bg-[#1e5631] text-white sticky top-0">
+                    <tr>
+                        <th class="px-3 py-2 border">NOMBRE</th>
+                        <th class="px-3 py-2 border">BANCO</th>
+                        <th class="px-3 py-2 border">CLABE</th>
+                        <th class="px-3 py-2 border">TARJETA</th>
+                        <th class="px-3 py-2 border">CUENTA</th>
+                        <th class="px-3 py-2 border text-center">ACCIÓN</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-cuentas-body" class="divide-y divide-gray-200"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script src="../js/firebase-config.js"></script>
+    <script src="../js/datos/usuarios.js"></script>
+    <script src="../js/datos/catalogos.js"></script>
+    <script src="../js/comun/utilidades.js"></script>
+    <script src="../js/comun/almacenamiento.js"></script>
+    <script src="../js/comun/sesion.js"></script>
+    <script src="../js/comun/usuarios-servicio.js"></script>
+    <script src="../js/comun/sincronizacion.js"></script>
+    <script src="../js/paginas/cuentas.js"></script>
+</body>
+</html>

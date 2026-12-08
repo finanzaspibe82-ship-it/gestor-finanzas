@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control de Solicitudes - PIBE LOGISTIC</title>
+    <link rel="icon" type="image/png" href="../image/FINANZAS.jpg">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="../css/estilos.css">
+    <link rel="stylesheet" href="../css/impresion.css">
+</head>
+<body class="p-4">
+
+    <!-- BARRA DE PESTANAS Y USUARIO ACTIVO (se dibuja desde js/comun/sesion.js) -->
+    <div id="barra-navegacion"></div>
+
+    <!-- VISTA 3: CONTROL DE SOLICITUDES (FILTRADO POR USUARIO EN SESIÓN) -->
+    <div id="vista-control" class="max-w-7xl mx-auto bg-white p-6 shadow-2xl">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-xl font-bold text-gray-800">CONTROL DE SOLICITUDES (MIS REGISTROS)</h2>
+            <button onclick="exportarExcelSimulado()" class="px-4 py-2 bg-emerald-600 text-white font-bold text-xs rounded shadow hover:bg-emerald-700">Exportar Mis Registros (CSV)</button>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200 border text-xs">
+                <thead class="bg-[#1e5631] text-white">
+                    <tr>
+                        <th class="px-3 py-2 border">FECHA DE SOLICITUD</th>
+                        <th class="px-3 py-2 border">NO. DE CONTROL DIRECCION</th>
+                        <th class="px-3 py-2 border">STATUS COMPROBACIÓN</th>
+                        <th class="px-3 py-2 border">FECHA DE COMPROBACIÓN</th>
+                        <th class="px-3 py-2 border">DIAS ATRASO COMPROBACIÓN</th>
+                        <th class="px-3 py-2 border">SOLICITANTE</th>
+                        <th class="px-3 py-2 border">ÁREA</th>
+                        <th class="px-3 py-2 border">DESTINATARIO</th>
+                        <th class="px-3 py-2 border">TOTAL</th>
+                        <th class="px-3 py-2 border">FORMA DE PAGO</th>
+                        <th class="px-3 py-2 border">TIPO DE GASTO</th>
+                        <th class="px-3 py-2 border">CONCEPTO DEL PAGO</th>
+                        <th class="px-3 py-2 border">UBICACIÓN</th>
+                        <th class="px-3 py-2 border text-center">ACCIÓN</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-control-body" class="bg-white divide-y divide-gray-200"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script src="../js/firebase-config.js"></script>
+    <script src="../js/datos/usuarios.js"></script>
+    <script src="../js/datos/catalogos.js"></script>
+    <script src="../js/comun/utilidades.js"></script>
+    <script src="../js/comun/almacenamiento.js"></script>
+    <script src="../js/comun/sesion.js"></script>
+    <script src="../js/comun/usuarios-servicio.js"></script>
+    <script src="../js/comun/sincronizacion.js"></script>
+    <script src="../js/comun/detalle-solicitud.js"></script>
+    <script src="../js/paginas/control.js"></script>
+</body>
+</html>

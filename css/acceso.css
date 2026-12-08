@@ -1,0 +1,286 @@
+/* ESTILOS DE LA PANTALLA DE ACCESO (index.html) - PIBE LOGISTIC */
+
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+
+:root {
+    --verde-oscuro: #0c2f1b;
+    --verde: #1e5631;
+    --verde-medio: #2f7a49;
+    --verde-claro: #dcfce7;
+    --acento: #f59e0b;
+    --texto: #1f2937;
+    --texto-suave: #6b7280;
+    --borde: #d1d5db;
+    --fondo: #f3f5f2;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body.acceso {
+    font-family: 'Poppins', 'Segoe UI', Arial, sans-serif;
+    color: var(--texto);
+    background: var(--fondo);
+    min-height: 100vh;
+}
+
+.acceso-contenedor {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    min-height: 100vh;
+}
+
+/* ---------- PANEL DE MARCA (izquierda) ---------- */
+.panel-marca {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(150deg, var(--verde-oscuro) 0%, var(--verde) 55%, var(--verde-medio) 100%);
+    color: #fff;
+    padding: 48px 56px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+/* Lineas de "rutas" decorativas */
+.panel-marca::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+        repeating-linear-gradient(135deg, rgba(255,255,255,0.045) 0 2px, transparent 2px 46px);
+    pointer-events: none;
+}
+.panel-marca::after {
+    content: "";
+    position: absolute;
+    width: 520px; height: 520px;
+    right: -180px; bottom: -200px;
+    border-radius: 50%;
+    border: 70px solid rgba(255,255,255,0.05);
+    pointer-events: none;
+}
+
+.marca-encabezado, .marca-centro, .marca-pie { position: relative; z-index: 1; }
+
+.marca-encabezado { display: flex; align-items: center; gap: 16px; }
+.marca-logo {
+    width: 68px; height: 68px;
+    background: #fff;
+    border-radius: 16px;
+    padding: 8px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+    object-fit: contain;
+}
+.marca-nombre { font-size: 22px; font-weight: 800; letter-spacing: 1.5px; }
+.marca-sociedad { font-size: 11px; opacity: 0.75; letter-spacing: 1px; }
+
+.marca-centro { max-width: 470px; }
+.marca-etiqueta {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.25);
+    padding: 6px 12px;
+    border-radius: 999px;
+    margin-bottom: 18px;
+}
+.marca-titulo { font-size: 36px; line-height: 1.15; font-weight: 700; margin-bottom: 14px; }
+.marca-titulo span { color: #86efac; }
+.marca-texto { font-size: 14px; opacity: 0.85; line-height: 1.6; margin-bottom: 30px; }
+
+.marca-lista { list-style: none; display: grid; gap: 14px; }
+.marca-lista li { display: flex; align-items: center; gap: 14px; font-size: 13.5px; }
+.marca-icono {
+    flex-shrink: 0;
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.12);
+    display: grid; place-items: center;
+}
+.marca-icono svg { width: 19px; height: 19px; stroke: #bbf7d0; }
+
+.marca-pie { font-size: 11px; opacity: 0.65; display: flex; justify-content: space-between; }
+
+/* ---------- PANEL DEL FORMULARIO (derecha) ---------- */
+.panel-formulario {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 24px;
+}
+
+.tarjeta-acceso {
+    width: 100%;
+    max-width: 410px;
+    background: #fff;
+    border-radius: 20px;
+    padding: 40px 36px 32px;
+    box-shadow: 0 20px 50px rgba(12,47,27,0.12), 0 2px 6px rgba(0,0,0,0.04);
+    border-top: 5px solid var(--verde);
+}
+
+.tarjeta-fecha {
+    font-size: 11.5px;
+    color: var(--verde-medio);
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+.tarjeta-titulo { font-size: 26px; font-weight: 700; color: var(--texto); }
+.tarjeta-subtitulo { font-size: 13px; color: var(--texto-suave); margin: 4px 0 28px; }
+
+.campo { margin-bottom: 18px; }
+.campo label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 7px;
+}
+.campo-entrada { position: relative; }
+.campo-entrada > svg.icono-campo {
+    position: absolute;
+    left: 14px; top: 50%;
+    transform: translateY(-50%);
+    width: 18px; height: 18px;
+    stroke: #9ca3af;
+    pointer-events: none;
+    transition: stroke .2s;
+}
+.campo-entrada select,
+.campo-entrada input {
+    width: 100%;
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--texto);
+    background: #f9fafb;
+    border: 1.5px solid var(--borde);
+    border-radius: 12px;
+    padding: 13px 44px 13px 44px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s, background .2s;
+}
+.campo-entrada select {
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    background-size: 16px;
+}
+.campo-entrada select:focus,
+.campo-entrada input:focus {
+    border-color: var(--verde-medio);
+    background-color: #fff;
+    box-shadow: 0 0 0 4px rgba(47,122,73,0.12);
+}
+.campo-entrada:focus-within > svg.icono-campo { stroke: var(--verde-medio); }
+
+.boton-ojo {
+    position: absolute;
+    right: 10px; top: 50%;
+    transform: translateY(-50%);
+    background: none; border: none;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 8px;
+    display: grid; place-items: center;
+}
+.boton-ojo:hover { background: #f3f4f6; }
+.boton-ojo svg { width: 18px; height: 18px; stroke: #6b7280; }
+
+.info-usuario {
+    display: none;
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: var(--verde);
+    background: var(--verde-claro);
+    border-radius: 8px;
+    padding: 7px 10px;
+}
+.info-usuario.visible { display: block; }
+.info-usuario b { font-weight: 600; }
+
+.mensaje-error {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #b91c1c;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 10px;
+    padding: 9px 12px;
+    margin-bottom: 16px;
+}
+.mensaje-error.visible { display: flex; }
+
+.boton-ingresar {
+    width: 100%;
+    margin-top: 6px;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    color: #fff;
+    background: linear-gradient(135deg, var(--verde) 0%, var(--verde-medio) 100%);
+    border: none;
+    border-radius: 12px;
+    padding: 14px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    box-shadow: 0 8px 20px rgba(30,86,49,0.3);
+    transition: transform .15s, box-shadow .2s, filter .2s;
+}
+.boton-ingresar:hover { filter: brightness(1.08); box-shadow: 0 10px 24px rgba(30,86,49,0.38); }
+.boton-ingresar:active { transform: translateY(1px); }
+.boton-ingresar svg { width: 18px; height: 18px; stroke: #fff; transition: transform .2s; }
+.boton-ingresar:hover svg { transform: translateX(3px); }
+
+.tarjeta-pie {
+    margin-top: 26px;
+    padding-top: 18px;
+    border-top: 1px solid #f0f0f0;
+    font-size: 11px;
+    color: #9ca3af;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.tarjeta-pie svg { width: 13px; height: 13px; stroke: #9ca3af; }
+
+.estado-conexion {
+    margin-top: 10px;
+    text-align: center;
+    font-size: 10.5px;
+    color: #9ca3af;
+}
+.estado-conexion .punto {
+    display: inline-block;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    margin-right: 5px;
+    vertical-align: middle;
+    background: #9ca3af;
+}
+.estado-conexion .punto.ok { background: #22c55e; }
+.estado-conexion .punto.aviso { background: #f59e0b; }
+
+.boton-ingresar:disabled { opacity: .7; cursor: wait; }
+
+/* Animaciones */
+@keyframes aparecer { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes sacudir { 0%,100% { transform: none; } 20%,60% { transform: translateX(-7px); } 40%,80% { transform: translateX(7px); } }
+.tarjeta-acceso { animation: aparecer .5s ease-out; }
+.marca-centro { animation: aparecer .6s ease-out; }
+.tarjeta-acceso.sacudir { animation: sacudir .4s; }
+
+/* ---------- PANTALLAS CHICAS ---------- */
+@media (max-width: 900px) {
+    .acceso-contenedor { grid-template-columns: 1fr; }
+    .panel-marca { padding: 28px 24px; }
+    .marca-centro, .marca-pie { display: none; }
+    .panel-formulario { padding: 28px 16px 40px; align-items: flex-start; }
+}
