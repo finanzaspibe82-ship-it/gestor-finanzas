@@ -97,19 +97,21 @@
                                 <datalist id="lista-jefes"></datalist>
                             </div>
                             <div>
-                                <label class="etiqueta">Usuario (para entrar) *</label>
-                                <input type="text" id="u-usuario" class="campo lowercase" placeholder="ej. j.perez" autocomplete="off">
+                                <label class="etiqueta">Usuario (para entrar) * <span class="auto" id="auto-usuario">AUTOMÁTICO</span></label>
+                                <input type="text" id="u-usuario" class="campo lowercase" placeholder="se llena al escribir el nombre" autocomplete="off">
                             </div>
                             <div>
-                                <label class="etiqueta">Contraseña *</label>
+                                <label class="etiqueta">Contraseña (4 dígitos) *</label>
                                 <div class="flex gap-1">
-                                    <input type="password" id="u-password" class="campo" autocomplete="new-password">
+                                    <input type="password" id="u-password" class="campo" autocomplete="new-password" maxlength="12">
                                     <button type="button" class="btn-chico" onclick="alternarPassword()">VER</button>
+                                    <button type="button" class="btn-chico" onclick="generarPasswordNuevo()" title="Generar otra contraseña de 4 dígitos">NUEVA</button>
                                 </div>
                             </div>
                             <div>
-                                <label class="etiqueta">Prefijo de folio (4 caracteres) *</label>
-                                <input type="text" id="u-prefijo" class="campo uppercase" maxlength="4" placeholder="ej. PLAD">
+                                <label class="etiqueta">Prefijo de folio (4 caracteres) * <span class="auto" id="auto-prefijo">AUTOMÁTICO</span></label>
+                                <input type="text" id="u-prefijo" class="campo uppercase" maxlength="4" placeholder="se llena al elegir el área">
+                                <p id="nota-prefijo" class="nota-campo"></p>
                             </div>
                             <div class="flex items-end">
                                 <label class="interruptor">
@@ -153,7 +155,10 @@
                     <div class="seccion">
                         <div class="seccion-titulo flex justify-between items-center">
                             <span>5. CONCEPTOS DE PAGO PERMITIDOS</span>
-                            <span id="contador-conceptos" class="text-[10.5px] font-normal"></span>
+                            <span class="flex items-center gap-2">
+                                <span id="contador-conceptos" class="text-[10.5px] font-normal"></span>
+                                <button type="button" class="btn-catalogo" onclick="abrirCatalogoConceptos()">✎ AGREGAR / MODIFICAR CONCEPTOS</button>
+                            </span>
                         </div>
                         <div class="p-3">
                             <div class="flex flex-wrap gap-2 mb-2">
@@ -178,6 +183,46 @@
         </div>
     </div>
 
+    <!-- ===================== VENTANA: CATALOGO DE CONCEPTOS ===================== -->
+    <div id="modal-conceptos" class="modal-fondo hidden" onclick="if (event.target === this) cerrarCatalogoConceptos()">
+        <div class="modal-caja">
+            <div class="modal-encabezado">
+                <span>CATÁLOGO DE CONCEPTOS DE PAGO</span>
+                <button type="button" onclick="cerrarCatalogoConceptos()" class="modal-cerrar" title="Cerrar">✕</button>
+            </div>
+            <div class="modal-cuerpo">
+                <div class="caja-agregar">
+                    <div class="etiqueta" style="margin-bottom:6px;">AGREGAR CONCEPTO NUEVO</div>
+                    <div class="flex flex-wrap gap-2">
+                        <input type="text" id="nuevo-concepto-nombre" class="campo uppercase" style="flex:2;min-width:200px;" placeholder="Nombre del concepto (ej. HONORARIOS)">
+                        <input type="text" id="nuevo-concepto-clave" class="campo" style="flex:1;min-width:130px;" placeholder="Clave (ej. 6200-070-000)">
+                        <button type="button" onclick="agregarConcepto()" class="px-4 py-1 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded shadow">+ AGREGAR</button>
+                    </div>
+                </div>
+
+                <div class="flex justify-between items-center gap-2 mb-2 mt-3">
+                    <input type="text" id="buscar-catalogo" class="campo uppercase" style="max-width:320px;" placeholder="Buscar concepto o clave..." oninput="dibujarTablaConceptos()">
+                    <span id="contador-catalogo" class="text-[11px] text-gray-600"></span>
+                </div>
+                <div class="tabla-catalogo-contenedor">
+                    <table class="tabla-usuarios tabla-catalogo">
+                        <thead>
+                            <tr>
+                                <th>CONCEPTO</th>
+                                <th style="width:130px;">CLAVE CONTABLE</th>
+                                <th style="width:70px;text-align:center;">USUARIOS</th>
+                                <th style="width:150px;text-align:center;">ACCIONES</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-catalogo"></tbody>
+                    </table>
+                </div>
+                <p class="text-[10.5px] text-gray-500 mt-2">Al cambiar el nombre de un concepto, los usuarios que lo tenían permitido lo conservan con el nombre nuevo.
+                Las solicitudes ya hechas guardan el nombre con el que se capturaron.</p>
+            </div>
+        </div>
+    </div>
+
     <!-- SCRIPTS -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -189,6 +234,7 @@
     <script src="../js/comun/almacenamiento.js"></script>
     <script src="../js/comun/sesion.js"></script>
     <script src="../js/comun/usuarios-servicio.js"></script>
+    <script src="../js/comun/conceptos-servicio.js"></script>
     <script src="../js/paginas/usuarios.js"></script>
 </body>
 </html>

@@ -150,6 +150,28 @@ async function subirCuentasUsuario() {
     }
 }
 
+// ---------------------------------------------------------------- Permisos del usuario
+// Trae de Firebase los datos actuales del usuario (por si Sistemas cambio sus permisos)
+async function refrescarSesion(db, sesion) {
+    const foto = await conTiempoLimite(db.ref(COLECCION_USUARIOS).child(claveFirebase(sesion.usuario)).once('value'));
+    const datos = foto.val();
+    if (!datos) return true; // Firebase aun sin usuarios: se conserva la sesion
+    const actual = usuarioParaSesion(datos);
+    if (!actual.activo) {
+        alert('Tu usuario fue desactivado. Contacta a Sistemas.');
+        cerrarSesion();
+        return false;
+    }
+    localStorage.setItem('pibe_sesion_activa', JSON.stringify(actual));
+    if (PAGINA_ACTUAL && !actual.accesos.includes(PAGINA_ACTUAL)) {
+        const permitida = PAGINAS_SISTEMA.find(p => actual.accesos.includes(p.id));
+        window.location.href = permitida ? permitida.archivo : '../index.html';
+        return false;
+    }
+    if (PAGINA_ACTUAL) dibujarBarraNavegacion(PAGINA_ACTUAL, actual);
+    return true;
+}
+
 // ---------------------------------------------------------------- Sincronizacion general
 // alTerminar: funcion de la pagina para volver a dibujar sus datos
 async function sincronizarDatos(alTerminar) {
@@ -161,6 +183,8 @@ async function sincronizarDatos(alTerminar) {
     }
     mostrarEstadoSync('trabajo', '⟳ Sincronizando...');
     try {
+        if (!(await refrescarSesion(db, sesion))) return;
+        if (typeof cargarConceptosRemotos === 'function') await cargarConceptosRemotos();
         await sincronizarSolicitudes(db, sesion);
         await sincronizarCuentas(db, sesion);
         mostrarEstadoSync('ok', '☁ Sincronizado');

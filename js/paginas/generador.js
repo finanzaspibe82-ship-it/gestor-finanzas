@@ -430,11 +430,22 @@ function reimprimirSolicitud(noControl) {
     // Traer de Firebase las cuentas y solicitudes del usuario y actualizar listas y folio
     if (typeof sincronizarDatos === 'function') {
         sincronizarDatos(() => {
-            const benef = document.getElementById('select-beneficiario').value;
-            const concepto = document.getElementById('select-motivo').value;
+            // Conservar lo que el usuario ya haya elegido mientras se sincronizaba
+            const ids = ['select-tipo-gasto', 'select-ff', 'select-plaza', 'select-beneficiario', 'select-motivo'];
+            const antes = ids.map(id => document.getElementById(id).value);
+            const restaurar = (i) => {
+                const sel = document.getElementById(ids[i]);
+                if ([...sel.options].some(o => o.value === antes[i])) sel.value = antes[i];
+            };
+            const u = obtenerSesion();
+            llenarSelect('select-tipo-gasto', tiposGastoPermitidos(u));
+            llenarSelect('select-ff', Object.keys(ubicacionesPermitidas(u)));
+            restaurar(0); restaurar(1);
+            actualizarUbicacionesPorFF();
+            restaurar(2);
             poblarListasDesplegables();
-            document.getElementById('select-beneficiario').value = benef;
-            document.getElementById('select-motivo').value = concepto;
+            restaurar(3); restaurar(4);
+            actualizarCatalogoConcepto();
             generarFolioAutomatico();
         });
     }

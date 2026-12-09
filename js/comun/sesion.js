@@ -8,7 +8,10 @@ const PAGINAS_SISTEMA = [
     { id: 'usuarios',  archivo: 'usuarios.html',  titulo: 'USUARIOS' }
 ];
 
+let PAGINA_ACTUAL = null;
+
 function requerirSesion(paginaActiva) {
+    PAGINA_ACTUAL = paginaActiva;
     const usuario = obtenerSesion();
     // Sin sesion, o sesion de la version anterior (sin usuario/accesos): volver al acceso
     if (!usuario || !usuario.usuario || !Array.isArray(usuario.accesos)) {

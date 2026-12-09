@@ -89,3 +89,29 @@ const CATALOGO_CONCEPTOS = [
     { aux: "VIGILANCIA Y SEGURIDAD", clave: "6200-041-000" },
     { aux: "VUELOS COMERCIALES", clave: "6200-047-000" }
 ];
+
+
+// PREFIJO DE FOLIO SUGERIDO POR AREA (se llena solo al crear un usuario)
+const PREFIJOS_POR_AREA = {
+    "ADQUISICIONES": "PLAD",
+    "FINANZAS": "PLFI",
+    "CONTABILIDAD": "PLCO",
+    "CONTROL VEHICULAR": "PLPV",
+    "DIRECCION": "PLDI",
+    "RRHH": "PLRH",
+    "SISTEMAS": "PLDS",
+    "OPERACIONES": "PLOC"
+};
+
+// En OPERACIONES el prefijo depende de la ubicacion (FF o plaza)
+const PREFIJOS_OPERACIONES_POR_UBICACION = {
+    "MEXICO": "POMX",
+    "MERIDA": "PLMD",
+    "VILLAHERMOSA": "PLVS",
+    "HERMOSILLO": "PLHM",
+    "CHIHUAHUA": "PLCU",
+    "MONTERREY": "PLMT",
+    "LEON": "PLLE",
+    "GUADALAJARA": "PLGD",
+    "VERACRUZ": "PLVR"
+};
