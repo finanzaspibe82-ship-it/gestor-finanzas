@@ -30,6 +30,32 @@ function actualizarProyectoDinamico() {
     }
 }
 
+// Gasto ADMINISTRATIVO -> proyecto ADMINISTRATIVO automatico (excepto el area de SISTEMAS)
+let proyectoAnterior = null;
+
+function aplicarProyectoPorTipoGasto() {
+    const tipo = document.getElementById('select-tipo-gasto').value;
+    const selProyecto = document.getElementById('select-proyecto');
+    const sesion = obtenerSesion() || {};
+    const esSistemas = eliminarTildesYMayusculas(sesion.area || '') === 'SISTEMAS';
+
+    if (tipo === 'ADMINISTRATIVO' && !esSistemas) {
+        if (!selProyecto.disabled) proyectoAnterior = selProyecto.value;
+        selProyecto.value = 'ADMINISTRATIVO';
+        selProyecto.disabled = true;
+        selProyecto.title = 'Asignado automáticamente por ser gasto ADMINISTRATIVO';
+        selProyecto.style.backgroundColor = '#f3f4f6';
+        selProyecto.style.cursor = 'not-allowed';
+    } else if (selProyecto.disabled) {
+        selProyecto.disabled = false;
+        selProyecto.title = '';
+        selProyecto.style.backgroundColor = '';
+        selProyecto.style.cursor = '';
+        selProyecto.value = (proyectoAnterior && proyectoAnterior !== 'ADMINISTRATIVO') ? proyectoAnterior : 'ATT';
+    }
+    actualizarProyectoDinamico();
+}
+
 // Llena un <select> con una lista de valores
 function llenarSelect(idSelect, valores) {
     const sel = document.getElementById(idSelect);
@@ -47,6 +73,7 @@ function aplicarPermisosUsuario(u) {
     llenarSelect('select-tipo-gasto', tiposGastoPermitidos(u));
     llenarSelect('select-ff', Object.keys(ubicacionesPermitidas(u)));
     actualizarUbicacionesPorFF();
+    aplicarProyectoPorTipoGasto();
 }
 
 function poblarListasDesplegables() {
@@ -234,7 +261,8 @@ function limpiarFormulario() {
         document.getElementById('select-tipo-gasto').selectedIndex = 0;
         document.getElementById('select-ff').selectedIndex = 0;
         document.getElementById('select-proyecto').value = "ATT";
-        actualizarProyectoDinamico();
+        proyectoAnterior = null;
+        aplicarProyectoPorTipoGasto();
         actualizarUbicacionesPorFF();
         actualizarFormaPagoDinamica();
         document.getElementById('val-fila-dinamica').value = "";
@@ -441,6 +469,7 @@ function reimprimirSolicitud(noControl) {
             llenarSelect('select-tipo-gasto', tiposGastoPermitidos(u));
             llenarSelect('select-ff', Object.keys(ubicacionesPermitidas(u)));
             restaurar(0); restaurar(1);
+            aplicarProyectoPorTipoGasto();
             actualizarUbicacionesPorFF();
             restaurar(2);
             poblarListasDesplegables();

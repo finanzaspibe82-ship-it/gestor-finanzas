@@ -78,7 +78,7 @@ async function iniciarSesion() {
 }
 
 function paginaInicialDe(u) {
-    const orden = ['generador', 'cuentas', 'control', 'usuarios'];
+    const orden = ['generador', 'cuentas', 'control', 'panel', 'usuarios'];
     return orden.find(p => u.accesos.includes(p)) || 'generador';
 }
 

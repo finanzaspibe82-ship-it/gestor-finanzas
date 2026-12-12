@@ -200,5 +200,9 @@
 .btn-fila.cancelar { background: #6b7280; }
 .fila-editando { background: #fffbeb !important; }
 
+/* Secciones que no aplican a usuarios que no generan solicitudes */
+.no-aplica { opacity: .35; pointer-events: none; }
+.nota-sin-generador { font-size: 11px; padding: 8px 10px; margin-bottom: 12px; border-radius: 4px; background: #eff6ff; border: 1px solid #93c5fd; color: #1e3a8a; }
+
 /* Ocultar elementos aunque Tailwind no cargue */
 .hidden { display: none !important; }

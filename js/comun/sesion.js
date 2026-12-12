@@ -5,10 +5,17 @@ const PAGINAS_SISTEMA = [
     { id: 'generador', archivo: 'generador.html', titulo: 'GENERADOR SOLICITUDES' },
     { id: 'cuentas',   archivo: 'cuentas.html',   titulo: 'CUENTAS' },
     { id: 'control',   archivo: 'control.html',   titulo: 'CONTROL DE SOLICITUDES' },
+    { id: 'panel',     archivo: 'panel.html',     titulo: 'PANEL ADMIN' },
     { id: 'usuarios',  archivo: 'usuarios.html',  titulo: 'USUARIOS' }
 ];
 
 let PAGINA_ACTUAL = null;
+
+// Acceso a una pagina. Quien tiene USUARIOS (Sistemas) tambien ve el PANEL ADMIN.
+function tieneAcceso(u, pagina) {
+    const accesos = (u && u.accesos) || [];
+    return accesos.includes(pagina) || (pagina === 'panel' && accesos.includes('usuarios'));
+}
 
 function requerirSesion(paginaActiva) {
     PAGINA_ACTUAL = paginaActiva;
@@ -20,8 +27,8 @@ function requerirSesion(paginaActiva) {
         return null;
     }
     // Pagina no permitida para este usuario: mandarlo a la primera que si tenga
-    if (!usuario.accesos.includes(paginaActiva)) {
-        const permitida = PAGINAS_SISTEMA.find(p => usuario.accesos.includes(p.id));
+    if (!tieneAcceso(usuario, paginaActiva)) {
+        const permitida = PAGINAS_SISTEMA.find(p => tieneAcceso(usuario, p.id));
         window.location.href = permitida ? permitida.archivo : '../index.html';
         return null;
     }
@@ -33,7 +40,7 @@ function dibujarBarraNavegacion(paginaActiva, u) {
     const contenedor = document.getElementById('barra-navegacion');
     if (!contenedor) return;
 
-    const pestanas = PAGINAS_SISTEMA.filter(p => u.accesos.includes(p.id)).map(p =>
+    const pestanas = PAGINAS_SISTEMA.filter(p => tieneAcceso(u, p.id)).map(p =>
         `<a href="${p.archivo}" class="excel-tab ${p.id === paginaActiva ? 'active' : ''}">${p.titulo}</a>`
     ).join('');
 

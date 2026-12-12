@@ -26,9 +26,10 @@
 
 		let controlActualTemp = null;
 
-function verDetalleSolicitud(noControl) {
+// registroDirecto: opcional, para mostrar una solicitud que no esta en este equipo (PANEL ADMIN)
+function verDetalleSolicitud(noControl, registroDirecto) {
     let registros = obtenerRegistros();
-    let reg = registros.find(r => r.noControlDireccion === noControl);
+    let reg = registroDirecto || registros.find(r => r.noControlDireccion === noControl);
     if(!reg) {
         alert("No se encontró el registro.");
         return;

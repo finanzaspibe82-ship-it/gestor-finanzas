@@ -23,12 +23,13 @@ function cargarTablaControl() {
     }
 
     misRegistros.reverse().forEach(r => {
+        const est = estadoSolicitud(r);
         tbody.innerHTML += `<tr>
             <td class="px-3 py-2 border">${formatearFechaLegible(r.fechaSolicitud)}</td>
             <td class="px-3 py-2 border font-bold bg-gray-50">${r.noControlDireccion}</td>
-            <td class="px-3 py-2 border">${r.statusComprobacion || ''}</td>
-            <td class="px-3 py-2 border">${r.fechaComprobacion || ''}</td>
-            <td class="px-3 py-2 border">${r.diasAtrasoComprobacion || ''}</td>
+            <td class="px-3 py-2 border">${etiquetaEstado(est.estado, est.diasAtraso)}</td>
+            <td class="px-3 py-2 border">${r.fechaComprobacion || (est.estado !== 'COMPROBADA' ? 'Límite: ' + formatoFechaCorta(est.fechaLimite) : '')}</td>
+            <td class="px-3 py-2 border text-center">${est.diasAtraso || ''}</td>
             <td class="px-3 py-2 border">${r.solicitante}</td>
             <td class="px-3 py-2 border">${r.area}</td>
             <td class="px-3 py-2 border font-bold">${r.destinatario}</td>

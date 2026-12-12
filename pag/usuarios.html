@@ -125,22 +125,27 @@
                     <!-- 2. ACCESOS -->
                     <div class="seccion">
                         <div class="seccion-titulo">2. ACCESOS AL GESTOR (PESTAÑAS QUE PUEDE VER)</div>
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3" id="u-accesos">
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3" id="u-accesos">
                             <label class="opcion"><input type="checkbox" value="generador"> Generador de solicitudes</label>
                             <label class="opcion"><input type="checkbox" value="cuentas"> Cuentas</label>
                             <label class="opcion"><input type="checkbox" value="control"> Control de solicitudes</label>
+                            <label class="opcion opcion-admin"><input type="checkbox" value="panel"> Panel admin (ver todo)</label>
                             <label class="opcion opcion-admin"><input type="checkbox" value="usuarios"> Usuarios (Sistemas)</label>
                         </div>
                     </div>
 
                     <!-- 3. TIPOS DE GASTO -->
-                    <div class="seccion">
+                    <div id="nota-sin-generador" class="nota-sin-generador hidden">
+                        Este usuario <b>no genera solicitudes</b> (no tiene acceso al Generador), así que no necesita jefe, prefijo,
+                        tipos de gasto, ubicaciones ni conceptos. Ideal para la Dirección de Finanzas con solo <b>Panel admin</b>.
+                    </div>
+                    <div class="seccion" id="sec-tipos">
                         <div class="seccion-titulo">3. TIPOS DE GASTO PERMITIDOS</div>
                         <div class="grid grid-cols-3 gap-2 p-3" id="u-tipos-gasto"></div>
                     </div>
 
                     <!-- 4. UBICACIONES -->
-                    <div class="seccion">
+                    <div class="seccion" id="sec-ubicaciones">
                         <div class="seccion-titulo">4. UBICACIONES (FF Y PLAZAS)</div>
                         <div class="p-3">
                             <label class="opcion opcion-todas mb-2">
@@ -152,7 +157,7 @@
                     </div>
 
                     <!-- 5. CONCEPTOS -->
-                    <div class="seccion">
+                    <div class="seccion" id="sec-conceptos">
                         <div class="seccion-titulo flex justify-between items-center">
                             <span>5. CONCEPTOS DE PAGO PERMITIDOS</span>
                             <span class="flex items-center gap-2">

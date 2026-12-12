@@ -163,8 +163,8 @@ async function refrescarSesion(db, sesion) {
         return false;
     }
     localStorage.setItem('pibe_sesion_activa', JSON.stringify(actual));
-    if (PAGINA_ACTUAL && !actual.accesos.includes(PAGINA_ACTUAL)) {
-        const permitida = PAGINAS_SISTEMA.find(p => actual.accesos.includes(p.id));
+    if (PAGINA_ACTUAL && !tieneAcceso(actual, PAGINA_ACTUAL)) {
+        const permitida = PAGINAS_SISTEMA.find(p => tieneAcceso(actual, p.id));
         window.location.href = permitida ? permitida.archivo : '../index.html';
         return false;
     }
@@ -185,6 +185,7 @@ async function sincronizarDatos(alTerminar) {
     try {
         if (!(await refrescarSesion(db, sesion))) return;
         if (typeof cargarConceptosRemotos === 'function') await cargarConceptosRemotos();
+        if (typeof cargarConfiguracionRemota === 'function') await cargarConfiguracionRemota();
         await sincronizarSolicitudes(db, sesion);
         await sincronizarCuentas(db, sesion);
         mostrarEstadoSync('ok', '☁ Sincronizado');

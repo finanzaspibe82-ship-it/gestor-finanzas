@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Admin - PIBE LOGISTIC</title>
+    <link rel="icon" type="image/png" href="../image/FINANZAS.jpg">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="../css/estilos.css">
+    <link rel="stylesheet" href="../css/impresion.css">
+    <link rel="stylesheet" href="../css/panel.css">
+</head>
+<body class="p-4">
+
+    <!-- BARRA DE PESTANAS Y USUARIO ACTIVO (se dibuja desde js/comun/sesion.js) -->
+    <div id="barra-navegacion"></div>
+
+    <div class="panel">
+
+        <!-- ENCABEZADO -->
+        <div class="panel-encabezado">
+            <div class="panel-titulo">
+                <img src="../image/LOGO.jpg" alt="Logo PIBE LOGISTIC">
+                <div>
+                    <h1>PANEL DE ADMINISTRACIÓN</h1>
+                    <p>Movimientos, montos por persona, gastos del día y solicitudes atrasadas</p>
+                </div>
+            </div>
+            <div class="panel-acciones">
+                <span id="estado-datos" class="estado-datos">Cargando...</span>
+                <button class="boton boton-sec" onclick="exportarMovimientosCSV()">⬇ EXPORTAR CSV</button>
+                <button class="boton" onclick="cargarPanel()">⟳ ACTUALIZAR</button>
+            </div>
+        </div>
+
+        <div id="aviso-panel" class="aviso-panel oculto"></div>
+
+        <!-- FILTROS -->
+        <div class="filtros">
+            <div class="filtro">
+                <label for="f-periodo">Periodo</label>
+                <select id="f-periodo" onchange="alCambiarPeriodo()">
+                    <option value="hoy">Hoy</option>
+                    <option value="semana">Esta semana</option>
+                    <option value="mes" selected>Este mes</option>
+                    <option value="mes-anterior">Mes anterior</option>
+                    <option value="anio">Este año</option>
+                    <option value="todo">Todo</option>
+                    <option value="personalizado">Personalizado...</option>
+                </select>
+            </div>
+            <div class="filtro oculto" id="caja-fechas">
+                <label>Del / al</label>
+                <div class="fechas">
+                    <input type="date" id="f-desde" onchange="aplicarFiltros()">
+                    <input type="date" id="f-hasta" onchange="aplicarFiltros()">
+                </div>
+            </div>
+            <div class="filtro">
+                <label for="f-persona">Persona</label>
+                <select id="f-persona" onchange="aplicarFiltros()"><option value="">Todas</option></select>
+            </div>
+            <div class="filtro">
+                <label for="f-area">Área</label>
+                <select id="f-area" onchange="aplicarFiltros()"><option value="">Todas</option></select>
+            </div>
+            <div class="filtro">
+                <label for="f-estado">Estado</label>
+                <select id="f-estado" onchange="aplicarFiltros()">
+                    <option value="">Todos</option>
+                    <option value="PENDIENTE">Pendientes</option>
+                    <option value="ATRASADA">Atrasadas</option>
+                    <option value="COMPROBADA">Comprobadas</option>
+                </select>
+            </div>
+            <div class="filtro filtro-ancho">
+                <label for="f-buscar">Buscar</label>
+                <input type="text" id="f-buscar" placeholder="Folio, destinatario, concepto..." oninput="aplicarFiltros()">
+            </div>
+            <button class="boton-limpiar" onclick="limpiarFiltros()">Limpiar filtros</button>
+        </div>
+        <p class="texto-periodo" id="texto-periodo"></p>
+
+        <!-- INDICADORES -->
+        <div class="indicadores">
+            <div class="indicador">
+                <div class="ind-titulo">Total solicitado</div>
+                <div class="ind-valor" id="kpi-total">$0.00</div>
+                <div class="ind-detalle" id="kpi-total-det">0 solicitudes</div>
+            </div>
+            <div class="indicador">
+                <div class="ind-titulo">Gastos de hoy</div>
+                <div class="ind-valor" id="kpi-hoy">$0.00</div>
+                <div class="ind-detalle" id="kpi-hoy-det">0 solicitudes</div>
+            </div>
+            <div class="indicador">
+                <div class="ind-titulo">Pendientes de comprobar</div>
+                <div class="ind-valor" id="kpi-pend">0</div>
+                <div class="ind-detalle" id="kpi-pend-det">$0.00</div>
+            </div>
+            <div class="indicador indicador-alerta">
+                <div class="ind-titulo">⚠ Atrasadas</div>
+                <div class="ind-valor" id="kpi-atr">0</div>
+                <div class="ind-detalle" id="kpi-atr-det">$0.00</div>
+            </div>
+        </div>
+
+        <!-- GRAFICA + GASTOS DEL DIA -->
+        <div class="fila-dos">
+            <section class="tarjeta">
+                <div class="tarjeta-titulo">
+                    <span id="titulo-grafica">Gastos por día</span>
+                    <span class="tarjeta-nota">Monto total solicitado</span>
+                </div>
+                <div id="grafica" class="grafica"></div>
+            </section>
+            <section class="tarjeta">
+                <div class="tarjeta-titulo">
+                    <span>Gastos del día · <span id="fecha-hoy"></span></span>
+                    <span class="tarjeta-nota" id="total-hoy-nota"></span>
+                </div>
+                <div class="tabla-scroll alto-chico">
+                    <table class="tabla">
+                        <thead><tr><th>Folio</th><th>Persona</th><th>Concepto</th><th class="der">Monto</th><th></th></tr></thead>
+                        <tbody id="tabla-hoy"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- TOTALES POR AREA -->
+        <section class="tarjeta">
+            <div class="tarjeta-titulo">
+                <span>Totales por área</span>
+                <span class="tarjeta-nota">Haz clic en un área para ver solo sus movimientos</span>
+            </div>
+            <div class="tabla-scroll">
+                <table class="tabla">
+                    <thead>
+                        <tr>
+                            <th>Área</th>
+                            <th class="der">Personas</th>
+                            <th class="der">Solicitudes</th>
+                            <th class="der" style="min-width:240px;">Monto total</th>
+                            <th class="der">% del total</th>
+                            <th class="der">Hoy</th>
+                            <th class="der">Pendientes</th>
+                            <th class="der">Atrasadas</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-areas"></tbody>
+                    <tfoot id="pie-areas"></tfoot>
+                </table>
+            </div>
+        </section>
+
+        <!-- TOTALES POR PERSONA (AGRUPADOS POR AREA) -->
+        <section class="tarjeta">
+            <div class="tarjeta-titulo">
+                <span>Totales por persona, por área</span>
+                <span class="tarjeta-nota">Clic en una persona o en el nombre del área para filtrar</span>
+            </div>
+            <div class="tabla-scroll">
+                <table class="tabla">
+                    <thead>
+                        <tr>
+                            <th>Área / Persona</th>
+                            <th class="der">Solicitudes</th>
+                            <th class="der" style="min-width:210px;">Monto total</th>
+                            <th class="der">Hoy</th>
+                            <th class="der">Pendientes</th>
+                            <th class="der">Atrasadas</th>
+                            <th>Última solicitud</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-personas"></tbody>
+                    <tfoot id="pie-personas"></tfoot>
+                </table>
+            </div>
+        </section>
+
+        <!-- ATRASADAS -->
+        <section class="tarjeta tarjeta-alerta">
+            <div class="tarjeta-titulo">
+                <span>⚠ Solicitudes atrasadas <span class="tarjeta-nota" id="nota-atrasadas"></span></span>
+                <span class="plazo">
+                    Plazo para comprobar:
+                    <input type="number" id="dias-plazo" min="1" max="365"> días
+                    <button class="boton boton-chico" onclick="guardarPlazo()">GUARDAR</button>
+                </span>
+            </div>
+            <div class="tabla-scroll alto-medio">
+                <table class="tabla">
+                    <thead>
+                        <tr><th>Folio</th><th>Fecha</th><th>Límite</th><th class="der">Días de atraso</th><th>Persona</th><th>Área</th><th>Concepto</th><th class="der">Monto</th><th></th></tr>
+                    </thead>
+                    <tbody id="tabla-atrasadas"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- MOVIMIENTOS -->
+        <section class="tarjeta">
+            <div class="tarjeta-titulo">
+                <span>Movimientos <span class="tarjeta-nota" id="nota-movimientos"></span></span>
+            </div>
+            <div class="tabla-scroll alto-grande">
+                <table class="tabla">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th><th>Folio</th><th>Persona</th><th>Área</th><th>Concepto</th><th>Tipo</th>
+                            <th>Forma de pago</th><th>Destinatario</th><th>Ubicación</th><th class="der">Monto</th><th>Estado</th><th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-movimientos"></tbody>
+                </table>
+            </div>
+            <div class="mas" id="caja-mas"></div>
+        </section>
+    </div>
+
+    <div id="tooltip-grafica" class="tooltip oculto"></div>
+
+    <!-- SCRIPTS -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script src="../js/firebase-config.js"></script>
+    <script src="../js/datos/usuarios.js"></script>
+    <script src="../js/datos/catalogos.js"></script>
+    <script src="../js/comun/utilidades.js"></script>
+    <script src="../js/comun/almacenamiento.js"></script>
+    <script src="../js/comun/sesion.js"></script>
+    <script src="../js/comun/usuarios-servicio.js"></script>
+    <script src="../js/comun/comprobacion.js"></script>
+    <script src="../js/comun/detalle-solicitud.js"></script>
+    <script src="../js/paginas/panel.js"></script>
+</body>
+</html>

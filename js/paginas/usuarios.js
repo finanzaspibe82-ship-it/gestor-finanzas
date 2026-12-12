@@ -27,7 +27,19 @@ function mostrarEstadoFirebase(resultado) {
     } else if (resultado.origen === 'firebase') {
         etiqueta.className = 'estado-firebase ok';
         etiqueta.innerText = 'CONECTADO A FIREBASE';
+        // Usuarios de la lista base que aun no estan en Firebase (por ejemplo, uno agregado despues)
+        const ids = new Set(resultado.usuarios.map(u => u.usuario));
+        const faltantes = USUARIOS_BASE.map(completarUsuario).filter(u => !ids.has(u.usuario));
+        if (faltantes.length) {
+            btnBase.innerText = `AGREGAR ${faltantes.length} USUARIO(S) DE LA LISTA BASE`;
+            btnBase.classList.remove('hidden');
+            aviso.innerHTML = `<b>Hay ${faltantes.length} usuario(s) en la lista base que aún no están en Firebase:</b> ` +
+                faltantes.map(u => esc(u.nombre) + ' (' + esc(u.usuario) + ')').join(', ') +
+                '. Presiona el botón azul de arriba para agregarlos.';
+            aviso.classList.remove('hidden');
+        }
     } else if (resultado.vacio) {
+        btnBase.innerText = 'CARGAR USUARIOS INICIALES A FIREBASE';
         etiqueta.className = 'estado-firebase aviso';
         etiqueta.innerText = 'FIREBASE SIN USUARIOS';
         aviso.innerHTML = '<b>Firebase está conectado pero aún no tiene usuarios.</b> Presiona <b>CARGAR USUARIOS INICIALES A FIREBASE</b> ' +
@@ -211,6 +223,14 @@ function llenarPermisos(u) {
     ponerUbicaciones(u.ubicaciones);
     marcarCasillas('#u-conceptos input', u.conceptos);
     actualizarContadorConceptos();
+    actualizarSeccionesPorAcceso();
+}
+
+// Si el usuario no genera solicitudes (ej. solo PANEL ADMIN), las secciones 3, 4 y 5 no aplican
+function actualizarSeccionesPorAcceso() {
+    const genera = !!document.querySelector('#u-accesos input[value="generador"]:checked');
+    ['sec-tipos', 'sec-ubicaciones', 'sec-conceptos'].forEach(id => document.getElementById(id).classList.toggle('no-aplica', !genera));
+    document.getElementById('nota-sin-generador').classList.toggle('hidden', genera);
 }
 
 function nuevoUsuario() {
@@ -297,7 +317,8 @@ function validarUsuario(u) {
 
     if (!u.nombre) { errores.push('Falta el nombre.'); marcar('u-nombre'); }
     if (!u.area) { errores.push('Falta el área.'); marcar('u-area'); }
-    if (!u.jefe) { errores.push('Falta el jefe directo.'); marcar('u-jefe'); }
+    const genera = u.accesos.includes('generador'); // solo quien genera solicitudes necesita jefe, prefijo y permisos
+    if (genera && !u.jefe) { errores.push('Falta el jefe directo.'); marcar('u-jefe'); }
     if (!u.usuario) { errores.push('Falta el usuario.'); marcar('u-usuario'); }
     else if (/\s/.test(u.usuario)) { errores.push('El usuario no puede llevar espacios.'); marcar('u-usuario'); }
     else if (LISTA_USUARIOS.some(x => x.usuario === u.usuario && x.usuario !== usuarioEditando)) {
@@ -306,7 +327,8 @@ function validarUsuario(u) {
     if (!u.password) { errores.push('Falta la contraseña.'); marcar('u-password'); }
     else if (u.password.length < 4) { errores.push('La contraseña debe tener al menos 4 caracteres.'); marcar('u-password'); }
     else if (usuarioEditando === null && !/^\d{4}$/.test(u.password)) { errores.push('La contraseña de un usuario nuevo debe ser de 4 dígitos.'); marcar('u-password'); }
-    if (!/^[A-Z0-9]{4}$/.test(u.prefijoControl)) { errores.push('El prefijo debe tener exactamente 4 letras o números.'); marcar('u-prefijo'); }
+    if (!genera && !u.prefijoControl) { /* sin generador no necesita prefijo */ }
+    else if (!/^[A-Z0-9]{4}$/.test(u.prefijoControl)) { errores.push('El prefijo debe tener exactamente 4 letras o números.'); marcar('u-prefijo'); }
     else {
         // El prefijo se puede compartir dentro de la misma area (el folio no se repite gracias a Firebase),
         // pero no entre areas distintas
@@ -314,7 +336,7 @@ function validarUsuario(u) {
         if (repetido) { errores.push(`El prefijo ${u.prefijoControl} ya pertenece al área ${repetido.area} (${repetido.nombre}).`); marcar('u-prefijo'); }
     }
     if (!u.accesos.length) errores.push('Marca al menos un acceso al gestor.');
-    if (u.accesos.includes('generador')) {
+    if (genera) {
         if (!u.tiposGasto.length) errores.push('Marca al menos un tipo de gasto.');
         if (!u.ubicaciones.length) errores.push('Marca al menos una ubicación (o TODAS).');
         if (!u.conceptos.length) errores.push('Marca al menos un concepto de pago.');
@@ -401,7 +423,7 @@ async function eliminarUsuarioActual() {
 }
 
 async function cargarUsuariosIniciales() {
-    if (!confirm('Se subirán a Firebase los usuarios del archivo CUENTAS.xlsx. ¿Continuar?')) return;
+    if (!confirm('Se subirán a Firebase los usuarios de la lista base que todavía no estén ahí. Los que ya existen no se modifican. ¿Continuar?')) return;
     try {
         const nuevos = await subirUsuariosBase();
         await recargarUsuarios();
@@ -530,6 +552,7 @@ function marcarAutomaticos(esNuevo) {
 }
 
 function activarAutollenado() {
+    document.querySelectorAll('#u-accesos input').forEach(chk => chk.addEventListener('change', actualizarSeccionesPorAcceso));
     document.getElementById('u-nombre').addEventListener('input', actualizarUsuarioAutomatico);
     ['input', 'change'].forEach(ev => document.getElementById('u-area').addEventListener(ev, () => {
         actualizarPrefijoAutomatico();
