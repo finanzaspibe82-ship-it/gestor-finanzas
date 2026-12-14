@@ -162,6 +162,7 @@ async function refrescarSesion(db, sesion) {
         cerrarSesion();
         return false;
     }
+    if (sesion.cuentasVinculadas) actual.cuentasVinculadas = sesion.cuentasVinculadas;
     localStorage.setItem('pibe_sesion_activa', JSON.stringify(actual));
     if (PAGINA_ACTUAL && !tieneAcceso(actual, PAGINA_ACTUAL)) {
         const permitida = PAGINAS_SISTEMA.find(p => tieneAcceso(actual, p.id));

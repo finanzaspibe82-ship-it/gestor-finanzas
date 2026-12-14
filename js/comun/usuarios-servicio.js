@@ -136,3 +136,10 @@ function usuarioParaSesion(u) {
     delete copia.password;
     return copia;
 }
+
+// Cuentas activas de la misma persona (mismo nombre y misma contrasena), una por area.
+// Ej. MARIA ISABEL LEIJA GUERRERO: i.leijaa (ADQUISICIONES) e i.leijaf (FINANZAS).
+function cuentasDeLaPersona(u, todos) {
+    return (todos || []).filter(o => o.activo && o.accesos && o.accesos.length &&
+        o.nombre === u.nombre && o.password && o.password === u.password);
+}

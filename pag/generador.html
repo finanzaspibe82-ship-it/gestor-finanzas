@@ -9,6 +9,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="../css/estilos.css">
     <link rel="stylesheet" href="../css/impresion.css">
+    <link rel="stylesheet" href="../css/seguimiento.css">
 </head>
 <body class="p-4">
 
@@ -198,6 +199,13 @@
             </div>
         </div>
 
+        <!-- CARGA DE COMBUSTIBLE DE OPERACIONES (solo usuarios con el acceso "combustible") -->
+        <div id="barra-carga-combustible" class="hidden no-print cc-barra">
+            <span>⛽ <b>Combustible de Operaciones:</b> elige las solicitudes con pago autorizado y se cargan aquí con su tarjeta, destinatario y monto.</span>
+            <button type="button" onclick="abrirCargaCombustible()">Cargar combustible de Operaciones</button>
+        </div>
+        <div id="aviso-carga-combustible" class="hidden no-print cc-aviso"></div>
+
         <!-- DATOS DEL PAGO (DETALLE DE PARTIDAS - 11 FILAS) -->
         <table class="excel-table mb-2">
             <thead>
@@ -340,6 +348,9 @@
     <script src="../js/comun/conceptos-servicio.js"></script>
     <script src="../js/comun/sincronizacion.js"></script>
     <script src="../js/comun/google-forms.js"></script>
+    <script src="../js/comun/comprobacion.js"></script>
+    <script src="../js/comun/seguimiento.js"></script>
+    <script src="../js/comun/carga-combustible.js"></script>
     <script src="../js/comun/detalle-solicitud.js"></script>
     <script src="../js/paginas/generador.js"></script>
 </body>

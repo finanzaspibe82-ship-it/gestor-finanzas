@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="../css/estilos.css">
     <link rel="stylesheet" href="../css/impresion.css">
     <link rel="stylesheet" href="../css/panel.css">
+    <link rel="stylesheet" href="../css/seguimiento.css">
 </head>
 <body class="p-4">
 
@@ -24,7 +25,7 @@
                 <img src="../image/LOGO.jpg" alt="Logo PIBE LOGISTIC">
                 <div>
                     <h1>PANEL DE ADMINISTRACIÓN</h1>
-                    <p>Movimientos, montos por persona, gastos del día y solicitudes atrasadas</p>
+                    <p>Movimientos, pagos, comprobaciones, combustible y TAG de todas las áreas</p>
                 </div>
             </div>
             <div class="panel-acciones">
@@ -35,6 +36,14 @@
         </div>
 
         <div id="aviso-panel" class="aviso-panel oculto"></div>
+
+        <!-- PESTANAS DEL PANEL -->
+        <nav class="pestanas-panel" role="tablist">
+            <button data-pestana="resumen" role="tab">Resumen</button>
+            <button data-pestana="pago" role="tab">Área de pago <span class="cuenta" id="cuenta-pago"></span></button>
+            <button data-pestana="comprobacion" role="tab">Área de comprobación <span class="cuenta" id="cuenta-comprobacion"></span></button>
+            <button data-pestana="combustible" role="tab">Combustible y TAG</button>
+        </nav>
 
         <!-- FILTROS -->
         <div class="filtros">
@@ -69,9 +78,14 @@
                 <label for="f-estado">Estado</label>
                 <select id="f-estado" onchange="aplicarFiltros()">
                     <option value="">Todos</option>
-                    <option value="PENDIENTE">Pendientes</option>
-                    <option value="ATRASADA">Atrasadas</option>
+                    <option value="PAGO_PENDIENTE">Pendientes de pago</option>
+                    <option value="PENDIENTE">Pago autorizado, por comprobar</option>
+                    <option value="REVISION">Comprobación en revisión</option>
+                    <option value="DEVUELTA">Devueltas (falta algo)</option>
+                    <option value="ATRASADA">Atrasadas de pago</option>
                     <option value="COMPROBADA">Comprobadas</option>
+                    <option value="RECHAZADA">Pago rechazado</option>
+                    <option value="CANCELADA">Canceladas</option>
                 </select>
             </div>
             <div class="filtro filtro-ancho">
@@ -82,25 +96,32 @@
         </div>
         <p class="texto-periodo" id="texto-periodo"></p>
 
+        <!-- ================================================= PESTANA: RESUMEN -->
+        <div data-vista="resumen">
         <!-- INDICADORES -->
-        <div class="indicadores">
+        <div class="indicadores indicadores-5">
             <div class="indicador">
                 <div class="ind-titulo">Total solicitado</div>
                 <div class="ind-valor" id="kpi-total">$0.00</div>
                 <div class="ind-detalle" id="kpi-total-det">0 solicitudes</div>
             </div>
             <div class="indicador">
-                <div class="ind-titulo">Gastos de hoy</div>
+                <div class="ind-titulo">Total de flujos solicitados</div>
                 <div class="ind-valor" id="kpi-hoy">$0.00</div>
                 <div class="ind-detalle" id="kpi-hoy-det">0 solicitudes</div>
             </div>
-            <div class="indicador">
+            <div class="indicador indicador-ambar indicador-clic" data-ir="pago" title="Ir al Área de pago">
+                <div class="ind-titulo">Pendientes de pago</div>
+                <div class="ind-valor" id="kpi-pago">0</div>
+                <div class="ind-detalle" id="kpi-pago-det">$0.00</div>
+            </div>
+            <div class="indicador indicador-clic" data-ir="comprobacion" title="Ir al Área de comprobación">
                 <div class="ind-titulo">Pendientes de comprobar</div>
                 <div class="ind-valor" id="kpi-pend">0</div>
                 <div class="ind-detalle" id="kpi-pend-det">$0.00</div>
             </div>
-            <div class="indicador indicador-alerta">
-                <div class="ind-titulo">⚠ Atrasadas</div>
+            <div class="indicador indicador-alerta indicador-clic" data-ir="comprobacion" title="Ir al Área de comprobación">
+                <div class="ind-titulo">⚠ Atrasadas de pago</div>
                 <div class="ind-valor" id="kpi-atr">0</div>
                 <div class="ind-detalle" id="kpi-atr-det">$0.00</div>
             </div>
@@ -117,7 +138,7 @@
             </section>
             <section class="tarjeta">
                 <div class="tarjeta-titulo">
-                    <span>Gastos del día · <span id="fecha-hoy"></span></span>
+                    <span>Flujos solicitados hoy · <span id="fecha-hoy"></span></span>
                     <span class="tarjeta-nota" id="total-hoy-nota"></span>
                 </div>
                 <div class="tabla-scroll alto-chico">
@@ -145,8 +166,9 @@
                             <th class="der" style="min-width:240px;">Monto total</th>
                             <th class="der">% del total</th>
                             <th class="der">Hoy</th>
-                            <th class="der">Pendientes</th>
-                            <th class="der">Atrasadas</th>
+                            <th class="der">Por pagar</th>
+                            <th class="der">Por comprobar</th>
+                            <th class="der">Atrasadas de pago</th>
                         </tr>
                     </thead>
                     <tbody id="tabla-areas"></tbody>
@@ -169,8 +191,9 @@
                             <th class="der">Solicitudes</th>
                             <th class="der" style="min-width:210px;">Monto total</th>
                             <th class="der">Hoy</th>
-                            <th class="der">Pendientes</th>
-                            <th class="der">Atrasadas</th>
+                            <th class="der">Por pagar</th>
+                            <th class="der">Por comprobar</th>
+                            <th class="der">Atrasadas de pago</th>
                             <th>Última solicitud</th>
                         </tr>
                     </thead>
@@ -183,7 +206,7 @@
         <!-- ATRASADAS -->
         <section class="tarjeta tarjeta-alerta">
             <div class="tarjeta-titulo">
-                <span>⚠ Solicitudes atrasadas <span class="tarjeta-nota" id="nota-atrasadas"></span></span>
+                <span>⚠ Atrasadas de pago <span class="tarjeta-nota">· pagadas y sin comprobar a tiempo</span> <span class="tarjeta-nota" id="nota-atrasadas"></span></span>
                 <span class="plazo">
                     Plazo para comprobar:
                     <input type="number" id="dias-plazo" min="1" max="365"> días
@@ -193,7 +216,7 @@
             <div class="tabla-scroll alto-medio">
                 <table class="tabla">
                     <thead>
-                        <tr><th>Folio</th><th>Fecha</th><th>Límite</th><th class="der">Días de atraso</th><th>Persona</th><th>Área</th><th>Concepto</th><th class="der">Monto</th><th></th></tr>
+                        <tr><th>Folio</th><th>Pagada</th><th>Límite</th><th class="der">Días de atraso</th><th>Persona</th><th>Área</th><th>Concepto</th><th class="der">Monto</th><th></th></tr>
                     </thead>
                     <tbody id="tabla-atrasadas"></tbody>
                 </table>
@@ -218,6 +241,177 @@
             </div>
             <div class="mas" id="caja-mas"></div>
         </section>
+        </div>
+
+        <!-- ================================================= PESTANA: AREA DE PAGO -->
+        <div data-vista="pago" class="oculto">
+            <div class="indicadores indicadores-3">
+                <div class="indicador indicador-ambar">
+                    <div class="ind-titulo">Pendientes de pago</div>
+                    <div class="ind-valor" id="kpi-p-pend">0</div>
+                    <div class="ind-detalle" id="kpi-p-pend-det">$0.00</div>
+                </div>
+                <div class="indicador">
+                    <div class="ind-titulo">Pagos autorizados en el periodo</div>
+                    <div class="ind-valor" id="kpi-p-pag">$0.00</div>
+                    <div class="ind-detalle" id="kpi-p-pag-det">0 solicitudes</div>
+                </div>
+                <div class="indicador indicador-alerta">
+                    <div class="ind-titulo">Rechazadas en el periodo</div>
+                    <div class="ind-valor" id="kpi-p-rech">0</div>
+                    <div class="ind-detalle" id="kpi-p-rech-det">$0.00</div>
+                </div>
+            </div>
+            <section class="tarjeta tarjeta-ambar">
+                <div class="tarjeta-titulo">
+                    <span>Pendientes de pago <span class="tarjeta-nota" id="nota-por-pagar"></span></span>
+                    <span class="tarjeta-nota">Todas las fechas · las más antiguas primero</span>
+                </div>
+                <div class="tabla-scroll alto-grande">
+                    <table class="tabla">
+                        <thead><tr><th>Fecha</th><th>Folio</th><th>Persona</th><th>Área</th><th>Concepto</th><th>Forma de pago</th><th>Destinatario / cuenta</th><th class="der">Espera</th><th class="der">Monto</th><th></th></tr></thead>
+                        <tbody id="tabla-por-pagar"></tbody>
+                    </table>
+                </div>
+            </section>
+            <section class="tarjeta">
+                <div class="tarjeta-titulo">
+                    <span>Pagadas y rechazadas en el periodo <span class="tarjeta-nota" id="nota-pagadas"></span></span>
+                </div>
+                <div class="tabla-scroll alto-medio">
+                    <table class="tabla">
+                        <thead><tr><th>Fecha</th><th>Folio</th><th>Persona</th><th>Área</th><th>Concepto</th><th class="der">Monto</th><th>Estado</th><th>Referencia / motivo</th><th>Marcó</th><th></th></tr></thead>
+                        <tbody id="tabla-pagadas"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- ================================================= PESTANA: AREA DE COMPROBACION -->
+        <div data-vista="comprobacion" class="oculto">
+            <div class="indicadores">
+                <div class="indicador indicador-morado">
+                    <div class="ind-titulo">Por revisar</div>
+                    <div class="ind-valor" id="kpi-c-rev">0</div>
+                    <div class="ind-detalle" id="kpi-c-rev-det">$0.00</div>
+                </div>
+                <div class="indicador indicador-naranja">
+                    <div class="ind-titulo">Devueltas al solicitante</div>
+                    <div class="ind-valor" id="kpi-c-dev">0</div>
+                    <div class="ind-detalle" id="kpi-c-dev-det">$0.00</div>
+                </div>
+                <div class="indicador">
+                    <div class="ind-titulo">Pagadas sin comprobar</div>
+                    <div class="ind-valor" id="kpi-c-sin">0</div>
+                    <div class="ind-detalle" id="kpi-c-sin-det">$0.00</div>
+                </div>
+                <div class="indicador indicador-alerta">
+                    <div class="ind-titulo">⚠ Atrasadas de pago</div>
+                    <div class="ind-valor" id="kpi-c-atr">0</div>
+                    <div class="ind-detalle" id="kpi-c-atr-det">$0.00</div>
+                </div>
+            </div>
+            <section class="tarjeta tarjeta-morada">
+                <div class="tarjeta-titulo">
+                    <span>Comprobaciones recibidas por revisar <span class="tarjeta-nota" id="nota-revisar"></span></span>
+                    <span class="tarjeta-nota">Abre cada una para ver las facturas en grande, aprobar o regresarla con un comentario</span>
+                </div>
+                <div class="tabla-scroll alto-medio">
+                    <table class="tabla">
+                        <thead><tr><th>Recibida</th><th>Folio</th><th>Persona</th><th>Área</th><th>Concepto</th><th class="der">Monto</th><th class="der">Archivos</th><th>Comentario del solicitante</th><th></th></tr></thead>
+                        <tbody id="tabla-revisar"></tbody>
+                    </table>
+                </div>
+            </section>
+            <section class="tarjeta tarjeta-naranja">
+                <div class="tarjeta-titulo"><span>Devueltas al solicitante, esperando que anexe lo que falta <span class="tarjeta-nota" id="nota-devueltas"></span></span></div>
+                <div class="tabla-scroll alto-chico">
+                    <table class="tabla">
+                        <thead><tr><th>Devuelta</th><th>Folio</th><th>Persona</th><th>Área</th><th class="der">Monto</th><th>Lo que le falta</th><th class="der">Atraso</th><th></th></tr></thead>
+                        <tbody id="tabla-devueltas"></tbody>
+                    </table>
+                </div>
+            </section>
+            <section class="tarjeta">
+                <div class="tarjeta-titulo"><span>Pagadas sin comprobación <span class="tarjeta-nota" id="nota-sin-comprobar"></span></span></div>
+                <div class="tabla-scroll alto-medio">
+                    <table class="tabla">
+                        <thead><tr><th>Pagada</th><th>Límite</th><th>Folio</th><th>Persona</th><th>Área</th><th>Concepto</th><th class="der">Monto</th><th>Estado</th><th></th></tr></thead>
+                        <tbody id="tabla-sin-comprobar"></tbody>
+                    </table>
+                </div>
+            </section>
+            <section class="tarjeta">
+                <div class="tarjeta-titulo"><span>Comprobadas en el periodo <span class="tarjeta-nota" id="nota-comprobadas"></span></span></div>
+                <div class="tabla-scroll alto-chico">
+                    <table class="tabla">
+                        <thead><tr><th>Comprobada</th><th>Folio</th><th>Persona</th><th>Área</th><th>Concepto</th><th class="der">Monto</th><th class="der">Archivos</th><th class="der">Días de atraso</th><th></th></tr></thead>
+                        <tbody id="tabla-comprobadas"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- ================================================= PESTANA: COMBUSTIBLE Y TAG -->
+        <div data-vista="combustible" class="oculto">
+            <div class="indicadores indicadores-3">
+                <div class="indicador indicador-combustible">
+                    <div class="ind-titulo">Combustible</div>
+                    <div class="ind-valor" id="kpi-comb">$0.00</div>
+                    <div class="ind-detalle" id="kpi-comb-det">0 solicitudes</div>
+                </div>
+                <div class="indicador indicador-tag">
+                    <div class="ind-titulo">TAG: casetas, peajes y tags</div>
+                    <div class="ind-valor" id="kpi-tag">$0.00</div>
+                    <div class="ind-detalle" id="kpi-tag-det">0 solicitudes</div>
+                </div>
+                <div class="indicador indicador-combustible">
+                    <div class="ind-titulo">Combustible de Operaciones</div>
+                    <div class="ind-valor" id="kpi-comb-op">$0.00</div>
+                    <div class="ind-detalle" id="kpi-comb-op-det">0 solicitudes</div>
+                </div>
+            </div>
+            <section class="tarjeta">
+                <div class="tarjeta-titulo"><span>Combustible y TAG por área</span><span class="tarjeta-nota">Periodo y filtros de arriba</span></div>
+                <div class="tabla-scroll">
+                    <table class="tabla">
+                        <thead><tr><th>Área</th><th class="der">Solic. combustible</th><th class="der" style="min-width:220px;">Combustible</th><th class="der">Solic. TAG</th><th class="der" style="min-width:220px;">TAG</th><th class="der">Total</th></tr></thead>
+                        <tbody id="tabla-ct-areas"></tbody>
+                        <tfoot id="pie-ct-areas"></tfoot>
+                    </table>
+                </div>
+            </section>
+            <section class="tarjeta tarjeta-combustible">
+                <div class="tarjeta-titulo">
+                    <span>Solicitudes de combustible de Operaciones <span class="tarjeta-nota" id="nota-comb-op"></span></span>
+                </div>
+                <div class="plazas" id="plazas-comb-op"></div>
+                <div class="tabla-scroll alto-medio">
+                    <table class="tabla">
+                        <thead><tr><th>Fecha</th><th>Folio</th><th>Persona</th><th>Ubicación</th><th>Forma de pago</th><th>No. tarjeta</th><th>Destinatario</th><th class="der">Monto</th><th>Estado</th><th></th></tr></thead>
+                        <tbody id="tabla-comb-op"></tbody>
+                    </table>
+                </div>
+            </section>
+            <section class="tarjeta tarjeta-combustible">
+                <div class="tarjeta-titulo"><span>Combustible · todas las áreas <span class="tarjeta-nota" id="nota-comb"></span></span></div>
+                <div class="tabla-scroll alto-medio">
+                    <table class="tabla">
+                        <thead><tr><th>Fecha</th><th>Folio</th><th>Persona</th><th>Área</th><th>Ubicación</th><th>Forma de pago</th><th>No. tarjeta</th><th class="der">Monto</th><th>Estado</th><th></th></tr></thead>
+                        <tbody id="tabla-comb"></tbody>
+                    </table>
+                </div>
+            </section>
+            <section class="tarjeta tarjeta-tag">
+                <div class="tarjeta-titulo"><span>TAG · casetas, peajes y tags <span class="tarjeta-nota" id="nota-tag"></span></span></div>
+                <div class="tabla-scroll alto-medio">
+                    <table class="tabla">
+                        <thead><tr><th>Fecha</th><th>Folio</th><th>Persona</th><th>Área</th><th>Ubicación</th><th>Forma de pago</th><th>No. TAG / proveedor</th><th class="der">Monto</th><th>Estado</th><th></th></tr></thead>
+                        <tbody id="tabla-tag"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
     </div>
 
     <div id="tooltip-grafica" class="tooltip oculto"></div>
@@ -233,6 +427,7 @@
     <script src="../js/comun/sesion.js"></script>
     <script src="../js/comun/usuarios-servicio.js"></script>
     <script src="../js/comun/comprobacion.js"></script>
+    <script src="../js/comun/seguimiento.js"></script>
     <script src="../js/comun/detalle-solicitud.js"></script>
     <script src="../js/paginas/panel.js"></script>
 </body>

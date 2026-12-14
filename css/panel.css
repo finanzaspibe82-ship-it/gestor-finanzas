@@ -122,3 +122,56 @@
     .indicadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .fila-dos { grid-template-columns: 1fr; }
 }
+
+/* ---------------- Pestanas del panel ---------------- */
+.pestanas-panel { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 2px solid var(--verde); margin-bottom: 12px; }
+.pestanas-panel button {
+    font-family: inherit; font-size: 12px; font-weight: bold; color: var(--texto-2); background: #f3f4f6; border: 1px solid #d1d5db;
+    border-bottom: none; border-radius: 6px 6px 0 0; padding: 8px 16px; cursor: pointer; display: flex; align-items: center; gap: 6px;
+}
+.pestanas-panel button:hover { background: #e5e7eb; color: var(--texto); }
+.pestanas-panel button.activa { background: var(--verde); border-color: var(--verde); color: #fff; }
+.pestanas-panel .cuenta:empty { display: none; }
+.pestanas-panel .cuenta { font-size: 10.5px; min-width: 20px; padding: 1px 6px; border-radius: 999px; background: #dc2626; color: #fff; text-align: center; }
+
+/* Indicadores extra */
+.indicadores-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.indicadores-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.indicador-ambar { border-top-color: #d97706; }
+.indicador-morado { border-top-color: #7c3aed; }
+.indicador-naranja { border-top-color: #ea580c; }
+.indicador-combustible { border-top-color: #0f766e; }
+.indicador-tag { border-top-color: #1d4ed8; }
+.indicador-clic { cursor: pointer; }
+.indicador-clic:hover { background: #f9fafb; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+
+/* Colores de encabezado por seccion */
+.tarjeta-ambar .tarjeta-titulo { background: #92400e; }
+.tarjeta-morada .tarjeta-titulo { background: #5b21b6; }
+.tarjeta-naranja .tarjeta-titulo { background: #9a3412; }
+.tarjeta-combustible .tarjeta-titulo { background: #115e59; }
+.tarjeta-tag .tarjeta-titulo { background: #1e40af; }
+
+/* Botones de accion en tablas */
+.mini-boton.pagar { background: #15803d; }
+.mini-boton.rechazar { background: #b91c1c; }
+.mini-boton.revisar { background: #6d28d9; }
+.mini-boton.deshacer { background: #6b7280; }
+.mini-boton:disabled { opacity: .5; cursor: wait; }
+.fila-cancelada td { color: #9ca3af; }
+.texto-chico { font-size: 10px; color: var(--texto-3); }
+.comentario-celda { max-width: 320px; white-space: normal; color: #9a3412; font-weight: bold; }
+.espera-larga { color: #b45309; font-weight: bold; }
+
+/* Totales de combustible por plaza */
+.plazas { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--linea); background: #f0fdfa; }
+.plazas:empty { display: none; }
+.plaza { font-size: 11px; padding: 3px 10px; border-radius: 999px; background: #fff; border: 1px solid #99f6e4; color: #134e4a; }
+.plaza b { font-variant-numeric: tabular-nums; }
+
+@media (max-width: 1200px) {
+    .indicadores-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 1000px) {
+    .indicadores-5, .indicadores-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

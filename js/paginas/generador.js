@@ -266,6 +266,7 @@ function limpiarFormulario() {
         actualizarUbicacionesPorFF();
         actualizarFormaPagoDinamica();
         document.getElementById('val-fila-dinamica').value = "";
+        if (typeof CARGA_COMBUSTIBLE !== 'undefined') { CARGA_COMBUSTIBLE = null; mostrarAvisoCarga(); }
         document.querySelectorAll('.partida-cant').forEach(i => i.value = "0");
         document.querySelectorAll('.partida-desc').forEach(i => i.value = "");
         document.querySelectorAll('.partida-unit').forEach(i => i.value = "0.00");
@@ -312,6 +313,9 @@ async function SubImprimirSolicitudYGenerarControl() {
         if(!concepto) { alert("Debes especificar un CONCEPTO DEL PAGO"); return; }
         if(total < 1) { alert("El importe total no puede ser menor a 1"); return; }
 
+        // Si trae combustible de Operaciones, revisar que nadie lo haya cargado ya
+        if (typeof validarCargaCombustible === 'function' && !(await validarCargaCombustible())) return;
+
         generarFolioAutomatico();
         // Confirmar en Firebase que el folio no lo haya usado otra computadora
         if (typeof asignarFolioLibre === 'function') {
@@ -326,6 +330,7 @@ async function SubImprimirSolicitudYGenerarControl() {
         const nuevoRegistro = {
             fechaSolicitud: fechaVal,
             noControlDireccion: nroControl,
+            estadoPago: "PENDIENTE",        // Pendiente de pago hasta que Finanzas lo autorice
             statusComprobacion: "",
             fechaComprobacion: "",
             diasAtrasoComprobacion: "",
@@ -351,6 +356,9 @@ async function SubImprimirSolicitudYGenerarControl() {
             usuario: (obtenerSesion() || {}).usuario || "",
             fechaRegistro: new Date().toISOString()
         };
+        if (typeof CARGA_COMBUSTIBLE !== 'undefined' && CARGA_COMBUSTIBLE && CARGA_COMBUSTIBLE.folios.length) {
+            nuevoRegistro.foliosCombustible = CARGA_COMBUSTIBLE.folios.slice();
+        }
 
         let registros = obtenerRegistros();
         registros.push(nuevoRegistro);
@@ -358,6 +366,7 @@ async function SubImprimirSolicitudYGenerarControl() {
 
         // Guardar en la nube (Firebase). Si no hay internet, se sube en la siguiente sincronizacion.
         if (typeof subirSolicitud === 'function') subirSolicitud(nuevoRegistro);
+        if (nuevoRegistro.foliosCombustible) marcarCombustibleCargado(nroControl);
 
         if (typeof enviarAGoogleFormsWeb === "function") {
             enviarAGoogleFormsWeb(nuevoRegistro, fechaVal);
@@ -450,6 +459,7 @@ function reimprimirSolicitud(noControl) {
 
     document.getElementById('fecha-sol').value = fechaHoyMX();
     aplicarUsuarioActivo(usuario);
+    if (typeof iniciarCargaCombustible === 'function') iniciarCargaCombustible();
     actualizarUbicacionesPorFF();
     actualizarFormaPagoDinamica();
     actualizarProyectoDinamico();

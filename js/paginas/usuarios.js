@@ -379,8 +379,10 @@ async function guardarUsuarioActual() {
         // Si el usuario modificado es el que tiene la sesion abierta, actualizar su sesion
         const sesion = obtenerSesion();
         if (sesion && (sesion.usuario === usuarioEditando || sesion.usuario === u.usuario)) {
-            localStorage.setItem('pibe_sesion_activa', JSON.stringify(usuarioParaSesion(u)));
-            dibujarBarraNavegacion('usuarios', usuarioParaSesion(u));
+            const nueva = usuarioParaSesion(u);
+            if (sesion.cuentasVinculadas) nueva.cuentasVinculadas = sesion.cuentasVinculadas;
+            localStorage.setItem('pibe_sesion_activa', JSON.stringify(nueva));
+            dibujarBarraNavegacion('usuarios', nueva);
         }
 
         const eraNuevo = !usuarioEditando;

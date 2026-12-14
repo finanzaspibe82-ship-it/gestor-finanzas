@@ -1,9 +1,11 @@
 // COMPROBACION Y ATRASO DE SOLICITUDES
 //
-// Una solicitud esta:
-//   COMPROBADA -> un administrador la marco como comprobada en el PANEL ADMIN
-//   PENDIENTE  -> aun no se comprueba y esta dentro del plazo
-//   ATRASADA   -> aun no se comprueba y ya paso el plazo (dias naturales desde la fecha de solicitud)
+// Flujo de una solicitud:
+//   1) Se crea -> PENDIENTE DE PAGO
+//   2) Finanzas paga -> PAGO AUTORIZADO (o la rechaza con motivo)
+//   3) El solicitante sube sus facturas (imagenes o PDF, maximo 5) -> EN REVISION
+//   4) Finanzas revisa -> COMPROBADA, o DEVUELTA con un comentario de lo que falta
+//   Si pasa el plazo desde el pago sin comprobar -> ATRASADA DE PAGO
 //
 // El plazo se configura en el PANEL ADMIN y se guarda en Firebase (nodo "configuracion").
 
@@ -62,29 +64,61 @@ function diasEntre(desde, hasta) {
     return Math.round((inicioDelDia(hasta) - inicioDelDia(desde)) / 86400000);
 }
 
-// Devuelve { estado, diasTranscurridos, diasAtraso, fechaLimite }
+// ESTADO DE PAGO de una solicitud:
+//   PENDIENTE  -> recien creada, Finanzas aun no la paga ("Pendiente de pago")
+//   PAGADA     -> Finanzas autorizo el pago ("Pago autorizado"): el solicitante debe comprobar
+//   RECHAZADA  -> Finanzas no la paga (con motivo). El solicitante puede corregir y reenviar, o cancelar
+//   CANCELADA  -> el solicitante la cancelo despues de un rechazo
+function estadoPagoDe(reg) {
+    const e = String(reg.estadoPago || '').toUpperCase();
+    if (e) return e;
+    // Solicitudes de antes del flujo de pago: si ya estaban comprobadas se consideran pagadas
+    return String(reg.statusComprobacion || '').toUpperCase() === 'COMPROBADA' ? 'PAGADA' : 'PENDIENTE';
+}
+
+// Estado combinado (pago + comprobacion). Devuelve:
+//   { estado, pago, diasTranscurridos, diasAtraso, fechaLimite, vencida }
+// estado: PAGO_PENDIENTE | RECHAZADA | CANCELADA | PENDIENTE (pagada, por comprobar) |
+//         REVISION (archivos enviados) | DEVUELTA (Finanzas pidio algo mas) | ATRASADA | COMPROBADA
+// El plazo para comprobar cuenta desde la FECHA DE PAGO.
 function estadoSolicitud(reg, plazo) {
     const dias = plazo || obtenerPlazoComprobacion();
-    const fecha = convertirFechaMX(reg.fechaSolicitud);
     const hoy = new Date();
-    const transcurridos = fecha ? Math.max(0, diasEntre(fecha, hoy)) : 0;
-    const limite = fecha ? new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate() + dias) : null;
+    const fecha = convertirFechaMX(reg.fechaSolicitud);
+    const pago = estadoPagoDe(reg);
+    const base = { pago, diasTranscurridos: fecha ? Math.max(0, diasEntre(fecha, hoy)) : 0, diasAtraso: 0, fechaLimite: null, vencida: false };
 
-    if (String(reg.statusComprobacion || '').toUpperCase() === 'COMPROBADA') {
-        return {
-            estado: 'COMPROBADA',
-            diasTranscurridos: transcurridos,
-            diasAtraso: parseInt(reg.diasAtrasoComprobacion, 10) || 0,
-            fechaLimite: limite
-        };
+    if (pago === 'CANCELADA') return { ...base, estado: 'CANCELADA' };
+    if (pago === 'RECHAZADA') return { ...base, estado: 'RECHAZADA' };
+    if (pago !== 'PAGADA') return { ...base, estado: 'PAGO_PENDIENTE' };
+
+    const fechaPago = convertirFechaMX(reg.fechaPago) || fecha;
+    const limite = fechaPago ? new Date(fechaPago.getFullYear(), fechaPago.getMonth(), fechaPago.getDate() + dias) : null;
+    const desdePago = fechaPago ? Math.max(0, diasEntre(fechaPago, hoy)) : 0;
+    const atraso = Math.max(0, desdePago - dias);
+    const comp = String(reg.statusComprobacion || '').toUpperCase();
+
+    if (comp === 'COMPROBADA') {
+        return { ...base, estado: 'COMPROBADA', fechaLimite: limite, diasAtraso: parseInt(reg.diasAtrasoComprobacion, 10) || 0 };
     }
-    const atraso = Math.max(0, transcurridos - dias);
-    return {
-        estado: atraso > 0 ? 'ATRASADA' : 'PENDIENTE',
-        diasTranscurridos: transcurridos,
-        diasAtraso: atraso,
-        fechaLimite: limite
-    };
+    if (comp === 'EN REVISION') return { ...base, estado: 'REVISION', fechaLimite: limite };
+    if (comp === 'DEVUELTA') return { ...base, estado: 'DEVUELTA', fechaLimite: limite, diasAtraso: atraso, vencida: atraso > 0 };
+    return { ...base, estado: atraso > 0 ? 'ATRASADA' : 'PENDIENTE', fechaLimite: limite, diasAtraso: atraso, vencida: atraso > 0 };
+}
+
+const ESTADOS_SOLICITUD = {
+    PAGO_PENDIENTE: { texto: 'PENDIENTE DE PAGO', icono: '●', estilo: 'background:#fef3c7;color:#92400e;border:1px solid #fcd34d;' },
+    PENDIENTE:      { texto: 'PAGO AUTORIZADO · POR COMPROBAR', icono: '$', estilo: 'background:#dbeafe;color:#1e3a8a;border:1px solid #93c5fd;' },
+    REVISION:       { texto: 'COMPROBACIÓN EN REVISIÓN', icono: '…', estilo: 'background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd;' },
+    DEVUELTA:       { texto: 'DEVUELTA: FALTA ALGO', icono: '↩', estilo: 'background:#ffedd5;color:#9a3412;border:1px solid #fdba74;' },
+    ATRASADA:       { texto: 'ATRASADA DE PAGO', icono: '!', estilo: 'background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;' },
+    COMPROBADA:     { texto: 'COMPROBADA', icono: '✓', estilo: 'background:#dcfce7;color:#166534;border:1px solid #86efac;' },
+    RECHAZADA:      { texto: 'PAGO RECHAZADO', icono: '✕', estilo: 'background:#fecaca;color:#7f1d1d;border:1px solid #f87171;' },
+    CANCELADA:      { texto: 'CANCELADA', icono: '—', estilo: 'background:#f3f4f6;color:#4b5563;border:1px solid #d1d5db;' }
+};
+
+function textoEstado(estado) {
+    return (ESTADOS_SOLICITUD[estado] || { texto: estado }).texto;
 }
 
 function formatoFechaCorta(fecha) {
@@ -96,14 +130,10 @@ function formatoMoneda(valor) {
     return '$' + (Number(valor) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-// Etiqueta de color con texto (el color nunca va solo)
+// Etiqueta de color con texto (el color nunca va solo). Acepta el estado (texto) o el objeto de estadoSolicitud.
 function etiquetaEstado(estado, diasAtraso) {
-    const estilos = {
-        COMPROBADA: 'background:#dcfce7;color:#166534;border:1px solid #86efac;',
-        PENDIENTE:  'background:#fef9c3;color:#854d0e;border:1px solid #fde047;',
-        ATRASADA:   'background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;'
-    };
-    const iconos = { COMPROBADA: '✓', PENDIENTE: '●', ATRASADA: '!' };
-    const extra = estado === 'ATRASADA' ? ` ${diasAtraso} d` : '';
-    return `<span style="display:inline-block;white-space:nowrap;font-size:9.5px;font-weight:bold;padding:1px 6px;border-radius:999px;${estilos[estado] || ''}">${iconos[estado] || ''} ${estado}${extra}</span>`;
+    if (estado && typeof estado === 'object') { diasAtraso = estado.diasAtraso; estado = estado.estado; }
+    const e = ESTADOS_SOLICITUD[estado] || { texto: estado || '', icono: '', estilo: '' };
+    const extra = (estado === 'ATRASADA' || estado === 'DEVUELTA') && diasAtraso ? ` · ${diasAtraso} d` : '';
+    return `<span style="display:inline-block;white-space:nowrap;font-size:9.5px;font-weight:bold;padding:1px 6px;border-radius:999px;${e.estilo}">${e.icono} ${e.texto}${extra}</span>`;
 }

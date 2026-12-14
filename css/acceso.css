@@ -284,3 +284,23 @@ body.acceso {
     .marca-centro, .marca-pie { display: none; }
     .panel-formulario { padding: 28px 16px 40px; align-items: flex-start; }
 }
+
+/* ---------- ELEGIR AREA (usuarios con mas de un area) ---------- */
+.oculto-acceso { display: none !important; }
+.lista-areas { display: grid; gap: 10px; margin-bottom: 16px; }
+.opcion-area {
+    display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; cursor: pointer;
+    padding: 14px 16px; border: 1.5px solid var(--borde); border-radius: 10px; background: #fff;
+    font-family: inherit; color: var(--texto); transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.opcion-area:hover, .opcion-area:focus { border-color: var(--verde-medio); box-shadow: 0 6px 16px rgba(30, 86, 49, .15); transform: translateY(-1px); outline: none; }
+.opcion-area-icono {
+    flex-shrink: 0; width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    background: var(--verde-claro); color: var(--verde); font-weight: 800; font-size: 15px;
+}
+.opcion-area-texto { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.opcion-area-texto b { font-size: 15px; letter-spacing: .3px; }
+.opcion-area-texto span { font-size: 12px; color: var(--texto-suave); }
+.opcion-area-flecha { color: var(--verde-medio); font-size: 20px; }
+.boton-volver { background: none; border: none; color: var(--verde); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; padding: 4px 0; }
+.boton-volver:hover { text-decoration: underline; }

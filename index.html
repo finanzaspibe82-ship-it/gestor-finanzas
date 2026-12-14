@@ -58,6 +58,7 @@
         <section class="panel-formulario">
             <div class="tarjeta-acceso" id="tarjeta-acceso">
                 <div class="tarjeta-fecha" id="fecha-acceso"></div>
+                <div id="paso-credenciales">
                 <h2 class="tarjeta-titulo">Bienvenido</h2>
                 <p class="tarjeta-subtitulo">Ingresa tu usuario y contraseña</p>
 
@@ -89,6 +90,15 @@
                     INGRESAR AL SISTEMA
                     <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
                 </button>
+                </div>
+
+                <!-- Paso 2 (solo para quien tiene mas de un area): elegir con cual trabajar -->
+                <div id="paso-area" class="oculto-acceso">
+                    <h2 class="tarjeta-titulo">Hola, <span id="area-nombre"></span></h2>
+                    <p class="tarjeta-subtitulo">Tienes acceso a más de un área. ¿Con cuál vas a trabajar?</p>
+                    <div class="lista-areas" id="lista-areas"></div>
+                    <button type="button" class="boton-volver" onclick="volverACredenciales()">← Usar otro usuario</button>
+                </div>
 
                 <div class="tarjeta-pie">
                     <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>

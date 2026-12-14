@@ -73,8 +73,51 @@ async function iniciarSesion() {
         return;
     }
 
-    localStorage.setItem('pibe_sesion_activa', JSON.stringify(usuarioParaSesion(usuarioObj)));
+    // Misma persona con mas de un area (mismo nombre y misma contrasena): elegir con cual entrar
+    const cuentas = cuentasDeLaPersona(usuarioObj, USUARIOS_ACCESO);
+    if (cuentas.length > 1) {
+        mostrarSelectorArea(usuarioObj, cuentas);
+        return;
+    }
+    entrarCon(usuarioObj, []);
+}
+
+function entrarCon(usuarioObj, cuentas) {
+    const sesion = usuarioParaSesion(usuarioObj);
+    if (cuentas.length > 1) sesion.cuentasVinculadas = cuentas.map(c => ({ usuario: c.usuario, area: c.area }));
+    localStorage.setItem('pibe_sesion_activa', JSON.stringify(sesion));
     window.location.href = 'pag/' + paginaInicialDe(usuarioObj) + '.html';
+}
+
+function mostrarSelectorArea(usuarioObj, cuentas) {
+    ocultarErrorAcceso();
+    document.getElementById('paso-credenciales').classList.add('oculto-acceso');
+    document.getElementById('paso-area').classList.remove('oculto-acceso');
+    document.getElementById('area-nombre').innerText = usuarioObj.nombre.split(' ').slice(0, 2).join(' ');
+    const lista = document.getElementById('lista-areas');
+    lista.innerHTML = '';
+    // Primero el area del usuario que escribio
+    cuentas.slice().sort((a, b) => (b.usuario === usuarioObj.usuario) - (a.usuario === usuarioObj.usuario)).forEach(c => {
+        const boton = document.createElement('button');
+        boton.type = 'button';
+        boton.className = 'opcion-area';
+        boton.innerHTML = `<span class="opcion-area-icono"></span>
+            <span class="opcion-area-texto"><b></b><span></span></span>
+            <span class="opcion-area-flecha">→</span>`;
+        boton.querySelector('.opcion-area-icono').innerText = c.area.slice(0, 2);
+        boton.querySelector('b').innerText = c.area;
+        boton.querySelector('.opcion-area-texto span').innerText = `Usuario ${c.usuario}` + (c.prefijoControl ? ` · folios ${c.prefijoControl}` : '');
+        boton.onclick = () => entrarCon(c, cuentas);
+        lista.appendChild(boton);
+    });
+    // Sin mover el foco a un boton: el Enter con el que se escribio la contrasena lo elegiria solo
+}
+
+function volverACredenciales() {
+    document.getElementById('paso-area').classList.add('oculto-acceso');
+    document.getElementById('paso-credenciales').classList.remove('oculto-acceso');
+    document.getElementById('login-password').value = '';
+    document.getElementById('login-password').focus();
 }
 
 function paginaInicialDe(u) {

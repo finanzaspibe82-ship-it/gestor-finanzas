@@ -98,7 +98,7 @@ function verDetalleSolicitud(noControl, registroDirecto) {
         if(pFe.length === 3) fechaLegible = `${pFe[2]}/${pFe[1]}/${pFe[0]}`;
     }
 
-    contenedor.innerHTML = `
+    contenedor.innerHTML = (typeof avisoSeguimientoHTML === 'function' ? avisoSeguimientoHTML(reg) : '') + `
         <div class="bg-white p-4 border border-gray-600 font-mono text-[10px] shadow-sm max-w-3xl mx-auto">
             <!-- ENCABEZADO OFICIAL -->
             <div class="grid grid-cols-12 border border-gray-600 mb-2 items-center">
