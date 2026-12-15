@@ -32,6 +32,18 @@ function avisosControl(lista) {
     const grupos = { RECHAZADA: [], DEVUELTA: [], ATRASADA: [], PENDIENTE: [], PAGO_PENDIENTE: [], REVISION: [] };
     lista.forEach(({ r, est }) => { if (grupos[est.estado]) grupos[est.estado].push({ r, est }); });
     const filas = [];
+    // Bloqueo del generador (o aviso antes de que llegue)
+    const b = revisarBloqueo(lista.map(x => x.r));
+    if (b.bloqueado) {
+        filas.push(`<div class="aviso-fila aviso-bloqueo"><b>🔒 Tu Generador de solicitudes está bloqueado.</b> Finanzas ya autorizó el pago de ${b.pendientes.length} solicitudes que llevan ${b.regla.dias} días o más sin comprobar.
+            Si no las compruebas no podrás generar solicitudes nuevas. <b>${textoPlazoBloqueo(b)}</b>
+            Folios: ${b.pendientes.map(x => escS(x.r.noControlDireccion)).join(', ')}.</div>`);
+    } else if (b.pendientes.length + b.porVencer.length >= b.regla.limite - 2 && (b.pendientes.length || b.porVencer.length)) {
+        const proxima = b.porVencer[0];
+        filas.push(`<div class="aviso-fila aviso-naranja"><b>⚠ Cuidado:</b> tienes ${b.pendientes.length} de ${b.regla.limite} solicitudes pagadas con ${b.regla.dias} días o más sin comprobar
+            (y ${b.porVencer.length} más por llegar${proxima ? `; la próxima cumple ${b.regla.dias} días el ${formatoFechaCorta(proxima.fechaCruce)}` : ''}).
+            Al llegar a ${b.regla.limite} se bloquea tu Generador.</div>`);
+    }
     grupos.RECHAZADA.forEach(({ r }) => filas.push(`<div class="aviso-fila aviso-rojo"><b>✕ ${escS(r.noControlDireccion)}: pago rechazado.</b> ${escS(r.motivoRechazo || '')} <button data-accion="rechazo" data-folio="${escS(r.noControlDireccion)}">Ver opciones</button></div>`));
     grupos.DEVUELTA.forEach(({ r }) => filas.push(`<div class="aviso-fila aviso-naranja"><b>↩ ${escS(r.noControlDireccion)}: Finanzas te pide:</b> “${escS(r.comentarioFinanzas || '')}” <button data-accion="comprobar" data-folio="${escS(r.noControlDireccion)}">Corregir</button></div>`));
     if (grupos.ATRASADA.length) filas.push(`<div class="aviso-fila aviso-rojo"><b>! ${grupos.ATRASADA.length} solicitud(es) pagada(s) con el plazo vencido.</b> Sube tus facturas lo antes posible.</div>`);

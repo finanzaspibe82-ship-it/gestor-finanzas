@@ -137,3 +137,46 @@ function etiquetaEstado(estado, diasAtraso) {
     const extra = (estado === 'ATRASADA' || estado === 'DEVUELTA') && diasAtraso ? ` · ${diasAtraso} d` : '';
     return `<span style="display:inline-block;white-space:nowrap;font-size:9.5px;font-weight:bold;padding:1px 6px;border-radius:999px;${e.estilo}">${e.icono} ${e.texto}${extra}</span>`;
 }
+
+// ---------------------------------------------------------------- BLOQUEO DEL GENERADOR
+// Si una persona junta 5 solicitudes con PAGO AUTORIZADO que lleva 6 dias o mas sin comprobar,
+// ya no puede generar solicitudes nuevas. Desde ese momento tiene 3 dias mas para subir sus
+// facturas. Las que ya envio (EN REVISION) no cuentan: ya hizo su parte. Las DEVUELTAS si cuentan.
+// En cuanto compruebe y le queden menos de 5, se desbloquea sola.
+const REGLA_BLOQUEO = { limite: 5, dias: 6, gracia: 3 };
+
+function sumarDias(fecha, dias) {
+    const d = inicioDelDia(fecha);
+    d.setDate(d.getDate() + dias);
+    return d;
+}
+
+// Devuelve { bloqueado, pendientes: [{ r, est, diasDesdePago, fechaCruce }], porVencer, fechaBloqueo, fechaLimite, diasRestantes, graciaVencida }
+function revisarBloqueo(registros, hoy) {
+    hoy = hoy || new Date();
+    const regla = REGLA_BLOQUEO;
+    const sinComprobar = (registros || []).map(r => ({ r, est: estadoSolicitud(r) }))
+        .filter(x => ['PENDIENTE', 'ATRASADA', 'DEVUELTA'].includes(x.est.estado))
+        .map(x => {
+            const pago = convertirFechaMX(x.r.fechaPago) || convertirFechaMX(x.r.fechaSolicitud);
+            x.diasDesdePago = pago ? Math.max(0, diasEntre(pago, hoy)) : 0;
+            x.fechaCruce = pago ? sumarDias(pago, regla.dias) : inicioDelDia(hoy);
+            return x;
+        });
+    const pendientes = sinComprobar.filter(x => x.diasDesdePago >= regla.dias).sort((a, b) => a.fechaCruce - b.fechaCruce);
+    // Las que todavia no llegan a 6 dias (para avisar antes del bloqueo)
+    const porVencer = sinComprobar.filter(x => x.diasDesdePago < regla.dias).sort((a, b) => a.fechaCruce - b.fechaCruce);
+    const resultado = { bloqueado: false, pendientes, porVencer, regla };
+    if (pendientes.length < regla.limite) return resultado;
+    const fechaBloqueo = pendientes[regla.limite - 1].fechaCruce;
+    const fechaLimite = sumarDias(fechaBloqueo, regla.gracia);
+    const diasRestantes = diasEntre(hoy, fechaLimite);
+    return { ...resultado, bloqueado: true, fechaBloqueo, fechaLimite, diasRestantes, graciaVencida: diasRestantes < 0 };
+}
+
+function textoPlazoBloqueo(b) {
+    if (!b.bloqueado) return '';
+    if (b.graciaVencida) return `El plazo de ${b.regla.gracia} días venció el ${formatoFechaCorta(b.fechaLimite)}.`;
+    if (b.diasRestantes === 0) return `Hoy (${formatoFechaCorta(b.fechaLimite)}) es el último día de tu plazo.`;
+    return `Te quedan ${b.diasRestantes} día(s): tienes hasta el ${formatoFechaCorta(b.fechaLimite)}.`;
+}

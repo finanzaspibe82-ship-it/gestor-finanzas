@@ -192,3 +192,7 @@
 .ap-c input { width: 18px; height: 18px; cursor: pointer; }
 .ap-c input:disabled { cursor: not-allowed; }
 .ap-inactivo td { color: #9ca3af; }
+
+/* Bloqueo por no comprobar */
+.tarjeta-bloqueo .tarjeta-titulo { background: #7f1d1d; }
+.etiqueta-bloqueo { display: inline-block; font-size: 9.5px; font-weight: bold; padding: 1px 6px; border-radius: 999px; background: #991b1b; color: #fff; white-space: nowrap; }

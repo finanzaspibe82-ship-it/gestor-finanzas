@@ -98,6 +98,12 @@ function verDetalleSolicitud(noControl, registroDirecto) {
         if(pFe.length === 3) fechaLegible = `${pFe[2]}/${pFe[1]}/${pFe[0]}`;
     }
 
+    // Encabezados de cada seccion en gris, tambien al imprimir (el navegador quita los fondos si no se le indica)
+    const GRIS = 'background-color:#d9d9d9 !important;color:#000 !important;font-weight:bold;-webkit-print-color-adjust:exact;print-color-adjust:exact;';
+    const fp = String(reg.formaPago || '').toUpperCase();
+    const etiquetaNumero = fp.includes('TARJETA') ? 'NO. DE TARJETA' : fp.includes('REFERENCIADO') ? 'NO. DE REFERENCIA'
+        : fp.includes('TAG') ? 'NO. DE TAG' : fp.includes('CHEQUE') ? 'NO. DE CHEQUE' : 'INFORMACIÓN';
+
     contenedor.innerHTML = (typeof avisoSeguimientoHTML === 'function' ? avisoSeguimientoHTML(reg) : '') + `
         <div class="bg-white p-4 border border-gray-600 font-mono text-[10px] shadow-sm max-w-3xl mx-auto">
             <!-- ENCABEZADO OFICIAL -->
@@ -122,30 +128,30 @@ function verDetalleSolicitud(noControl, registroDirecto) {
             <div class="grid grid-cols-2 gap-2 mb-2">
                 <table class="excel-table h-full border border-gray-400 w-full">
                     <tr>
-                        <td class="excel-header w-2/5 border border-gray-400 bg-gray-200 text-black font-bold p-1">FECHA DE SOLICITUD</td>
+                        <td class="w-2/5 border border-gray-400 p-1" style="${GRIS}">FECHA DE SOLICITUD</td>
                         <td class="w-3/5 text-center bg-white border border-gray-400 p-1 font-normal">${fechaLegible}</td>
                     </tr>
                     <tr>
-                        <td class="excel-header border border-gray-400 bg-gray-200 text-black font-bold p-1">SOLICITANTE</td>
+                        <td class="border border-gray-400 p-1" style="${GRIS}">SOLICITANTE</td>
                         <td class="uppercase bg-white border border-gray-400 p-1 font-normal">${reg.solicitante || ''}</td>
                     </tr>
                     <tr>
-                        <td class="excel-header border border-gray-400 bg-gray-200 text-black font-bold p-1">ÁREA</td>
+                        <td class="border border-gray-400 p-1" style="${GRIS}">ÁREA</td>
                         <td class="uppercase bg-white border border-gray-400 p-1 font-normal">${reg.area || ''}</td>
                     </tr>
                 </table>
 
                 <table class="excel-table h-full border border-gray-400 w-full">
                     <tr>
-                        <td class="excel-header w-2/5 border border-gray-400 bg-gray-200 text-black font-bold p-1">NO. DE CONTROL DIRECCION</td>
+                        <td class="w-2/5 border border-gray-400 p-1" style="${GRIS}">NO. DE CONTROL DIRECCION</td>
                         <td class="w-3/5 text-center border border-gray-400 p-1 bg-white font-normal">${reg.noControlDireccion || ''}</td>
                     </tr>
                     <tr>
-                        <td class="excel-header border border-gray-400 bg-gray-200 text-black font-bold p-1">FORMA DE PAGO</td>
+                        <td class="border border-gray-400 p-1" style="${GRIS}">FORMA DE PAGO</td>
                         <td class="uppercase text-blue-900 border border-gray-400 p-1 bg-white font-normal">${reg.formaPago || ''}</td>
                     </tr>
                     <tr>
-                        <td class="excel-header font-bold border border-gray-400 p-1 bg-gray-200 text-black">INFORMACIÓN</td>
+                        <td class="border border-gray-400 p-1" style="${GRIS}">${etiquetaNumero}</td>
                         <td class="border border-gray-400 p-1 bg-white font-normal">${reg.valorDinamico || 'N/A'}</td>
                     </tr>
                 </table>
@@ -155,7 +161,7 @@ function verDetalleSolicitud(noControl, registroDirecto) {
             <div class="grid grid-cols-2 gap-2 mb-2">
                 <table class="excel-table h-full border border-gray-400 w-full">
                     <tr>
-                        <td colspan="2" class="excel-header border border-gray-400 bg-gray-600 text-white font-extrabold text-center p-1">DATOS DE BENEFICIARIO</td>
+                        <td colspan="2" class="border border-gray-400 text-center p-1" style="${GRIS}">DATOS DE BENEFICIARIO</td>
                     </tr>
                     <tr>
                         <td class="w-2/5 font-bold border border-gray-400 p-1 bg-gray-200">DESTINATARIO</td>
@@ -181,7 +187,7 @@ function verDetalleSolicitud(noControl, registroDirecto) {
 
                 <table class="excel-table h-full border border-gray-400 w-full">
                     <tr>
-                        <td colspan="2" class="excel-header border border-gray-400 bg-gray-600 text-white font-extrabold text-center p-1">CLASIFICACION</td>
+                        <td colspan="2" class="border border-gray-400 text-center p-1" style="${GRIS}">CLASIFICACION</td>
                     </tr>
                     <tr>
                         <td class="w-2/5 font-bold border border-gray-400 p-1 bg-gray-200">TIPO DE GASTO</td>
@@ -213,11 +219,11 @@ function verDetalleSolicitud(noControl, registroDirecto) {
             <!-- TABLA DE PARTIDAS -->
             <table class="excel-table mb-2 border border-gray-400 w-full">
                 <thead>
-                    <tr class="excel-header bg-gray-200 text-black font-bold">
-                        <th class="border border-gray-400 p-1 w-[10%] text-center">CANTIDAD</th>
-                        <th class="border border-gray-400 p-1 w-[58%] text-left">DESCRIPCION DEL SERVICIO Y/O PRODUCTO</th>
-                        <th class="border border-gray-400 p-1 w-[16%] text-right">UNITARIO</th>
-                        <th class="border border-gray-400 p-1 w-[16%] text-right">IMPORTE</th>
+                    <tr>
+                        <th class="border border-gray-400 p-1 w-[10%] text-center" style="${GRIS}">CANTIDAD</th>
+                        <th class="border border-gray-400 p-1 w-[58%] text-left" style="${GRIS}">DESCRIPCION DEL SERVICIO Y/O PRODUCTO</th>
+                        <th class="border border-gray-400 p-1 w-[16%] text-right" style="${GRIS}">UNITARIO</th>
+                        <th class="border border-gray-400 p-1 w-[16%] text-right" style="${GRIS}">IMPORTE</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -225,8 +231,8 @@ function verDetalleSolicitud(noControl, registroDirecto) {
                 </tbody>
                 <tfoot>
                     <tr>
-                        <td colspan="3" class="excel-header border border-gray-400 bg-gray-200 text-black text-right pr-4 font-bold text-xs p-1">TOTAL</td>
-                        <td class="text-right text-xs bg-white border border-gray-400 p-1 font-normal">$ ${Number(reg.total || 0).toLocaleString('es-MX', {minimumFractionDigits: 2})}</td>
+                        <td colspan="3" class="border border-gray-400 text-right pr-4 text-xs p-1" style="${GRIS}">TOTAL</td>
+                        <td class="text-right text-xs bg-white border border-gray-400 p-1" style="font-weight:bold;">$ ${Number(reg.total || 0).toLocaleString('es-MX', {minimumFractionDigits: 2})}</td>
                     </tr>
                 </tfoot>
             </table>
@@ -239,7 +245,7 @@ function verDetalleSolicitud(noControl, registroDirecto) {
 
             <!-- OBSERVACIONES -->
             <div class="mb-3 text-[10px]">
-                <div class="excel-header text-left px-2 py-0.5 mb-1 font-bold inline-block bg-gray-200 text-black border border-gray-400" style="font-size: 9px;">INFORMACION ADICIONAL</div>
+                <div class="text-left px-2 py-0.5 mb-1 inline-block border border-gray-400" style="font-size: 9px;${GRIS}">INFORMACION ADICIONAL</div>
                 <div class="border-b border-gray-400 w-full py-1 uppercase text-gray-900 bg-white font-normal">
                     ${reg.observaciones || 'NINGUNA'}
                 </div>

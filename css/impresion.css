@@ -58,5 +58,11 @@
         border: 1px solid #666 !important;
     }
 
+    /* Conservar los fondos grises de los encabezados de cada seccion */
+    #contenido-detalle-modal, #contenido-detalle-modal * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
     .no-print { display: none !important; }
 }

@@ -64,6 +64,7 @@
                 </div>
 
                 <div id="editor-usuario" class="hidden">
+                    <div id="nota-solo-sistemas" class="nota-solo-sistemas hidden">🔒 Solo Sistemas puede modificar a este usuario. Como <b>editor de usuarios</b> solo puedes consultarlo.</div>
                     <div class="flex justify-between items-center mb-3">
                         <h3 id="titulo-editor" class="text-sm font-bold text-gray-900">NUEVO USUARIO</h3>
                         <div class="flex items-center gap-2">
@@ -131,6 +132,7 @@
                             <label class="opcion"><input type="checkbox" value="control"> Control de solicitudes</label>
                             <label class="opcion opcion-admin"><input type="checkbox" value="panel"> Panel admin (elige sus secciones abajo)</label>
                             <label class="opcion opcion-admin"><input type="checkbox" value="usuarios"> Usuarios (Sistemas)</label>
+                            <label class="opcion opcion-admin" title="Puede crear y modificar usuarios, pero no es Sistemas: no ve el panel, no modifica a Sistemas, no da accesos de administrador ni elimina usuarios"><input type="checkbox" value="editor_usuarios"> Editor de usuarios (sin ser Sistemas)</label>
                             <label class="opcion opcion-admin" title="En su generador aparece el botón para cargar las solicitudes de combustible de Operaciones"><input type="checkbox" value="combustible"> Cargar combustible de Operaciones (Finanzas)</label>
                         </div>
                         <div id="u-secciones-panel-caja" class="secciones-panel hidden">
@@ -168,7 +170,7 @@
                             <span>5. CONCEPTOS DE PAGO PERMITIDOS</span>
                             <span class="flex items-center gap-2">
                                 <span id="contador-conceptos" class="text-[10.5px] font-normal"></span>
-                                <button type="button" class="btn-catalogo" onclick="abrirCatalogoConceptos()">✎ AGREGAR / MODIFICAR CONCEPTOS</button>
+                                <button type="button" class="btn-catalogo" id="btn-catalogo" onclick="abrirCatalogoConceptos()">✎ AGREGAR / MODIFICAR CONCEPTOS</button>
                             </span>
                         </div>
                         <div class="p-3">
@@ -245,6 +247,7 @@
     <script src="../js/comun/almacenamiento.js"></script>
     <script src="../js/comun/sesion.js"></script>
     <script src="../js/comun/usuarios-servicio.js"></script>
+    <script src="../js/comun/notificaciones.js"></script>
     <script src="../js/comun/conceptos-servicio.js"></script>
     <script src="../js/paginas/usuarios.js"></script>
 </body>

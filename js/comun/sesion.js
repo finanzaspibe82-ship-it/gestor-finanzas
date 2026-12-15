@@ -12,9 +12,12 @@ const PAGINAS_SISTEMA = [
 let PAGINA_ACTUAL = null;
 
 // Acceso a una pagina. Quien tiene USUARIOS (Sistemas) tambien ve el PANEL ADMIN.
+// El EDITOR DE USUARIOS entra a la pagina de usuarios, pero no es Sistemas (no ve el panel).
 function tieneAcceso(u, pagina) {
     const accesos = (u && u.accesos) || [];
-    return accesos.includes(pagina) || (pagina === 'panel' && accesos.includes('usuarios'));
+    return accesos.includes(pagina) ||
+        (pagina === 'panel' && accesos.includes('usuarios')) ||
+        (pagina === 'usuarios' && accesos.includes('editor_usuarios'));
 }
 
 function requerirSesion(paginaActiva) {
@@ -48,6 +51,7 @@ function dibujarBarraNavegacion(paginaActiva, u) {
         <div class="max-w-6xl mx-auto mb-3 flex justify-between items-end no-print">
             <div class="excel-tabs-bar shadow-md">${pestanas}</div>
             <div class="flex items-center gap-2">
+                <span id="campana-notif"></span>
                 <span id="estado-sync"></span>
                 <span class="bg-blue-100 text-blue-900 text-xs font-bold px-3 py-1 rounded border border-blue-400">Usuario: ${u.nombre} (${u.area})</span>
                 ${selectorAreaHTML(u)}
@@ -55,6 +59,7 @@ function dibujarBarraNavegacion(paginaActiva, u) {
                 <span class="bg-green-100 text-green-800 text-xs font-semibold px-2.5 py-1 rounded border border-green-400">Sociedad: PIBE LOGISTIC</span>
             </div>
         </div>`;
+    if (typeof pintarCampana === 'function') pintarCampana();
 }
 
 function cerrarSesion() {

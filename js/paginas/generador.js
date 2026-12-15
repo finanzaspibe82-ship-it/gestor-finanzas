@@ -278,6 +278,8 @@ function limpiarFormulario() {
 
 async function SubImprimirSolicitudYGenerarControl() {
     try {
+        // Bloqueado por solicitudes pagadas sin comprobar: no se genera nada
+        if (revisarBloqueoGenerador().bloqueado) return;
         const solicitante = document.getElementById('nombre-solic').value;
         const area = document.getElementById('area-solic').value;
         const concepto = document.getElementById('select-motivo').value;
@@ -452,6 +454,66 @@ function reimprimirSolicitud(noControl) {
     }, 300);
 }
 
+// ---------- Bloqueo por solicitudes pagadas sin comprobar ----------
+let BLOQUEO_ACTUAL = { bloqueado: false };
+
+function revisarBloqueoGenerador() {
+    const sesion = obtenerSesion();
+    if (!sesion || typeof revisarBloqueo !== 'function') return { bloqueado: false };
+    const mios = obtenerRegistros().filter(r => solicitudEsDelUsuario(r, sesion));
+    BLOQUEO_ACTUAL = revisarBloqueo(mios);
+    dibujarBloqueoGenerador(BLOQUEO_ACTUAL);
+    return BLOQUEO_ACTUAL;
+}
+
+function dibujarBloqueoGenerador(b) {
+    let capa = document.getElementById('bloqueo-generador');
+    if (!b.bloqueado) { if (capa) capa.remove(); document.body.classList.remove('sg-sin-scroll'); return; }
+    if (!capa) {
+        capa = document.createElement('div');
+        capa.id = 'bloqueo-generador';
+        capa.className = 'bloqueo-fondo no-print';
+        document.body.appendChild(capa);
+    }
+    document.body.classList.add('sg-sin-scroll');
+    const total = b.pendientes.reduce((t, x) => t + montoDe(x.r), 0);
+    capa.innerHTML = `
+        <div class="bloqueo-caja" role="alertdialog" aria-labelledby="bloqueo-titulo">
+            <div class="bloqueo-cab"><span class="bloqueo-candado">🔒</span><b id="bloqueo-titulo">Generador de solicitudes bloqueado</b></div>
+            <div class="bloqueo-cuerpo">
+                <p class="bloqueo-texto">Finanzas ya autorizó el pago de <b>${b.pendientes.length} solicitudes</b> que llevan <b>${b.regla.dias} días o más sin comprobar</b> (${formatoMoneda(total)}).
+                <b>Si no compruebas las solicitudes que ya autorizó Finanzas, no podrás generar solicitudes nuevas.</b></p>
+                <div class="bloqueo-plazo ${b.graciaVencida ? 'vencido' : ''}">
+                    ${b.graciaVencida
+                        ? `⚠ ${textoPlazoBloqueo(b)} Sube tu información cuanto antes; Finanzas ya ve estas solicitudes como atrasadas.`
+                        : `⏳ Solo tienes <b>${b.regla.gracia} días más</b> de plazo para subir tu información y comprobarlas. ${textoPlazoBloqueo(b)}`}
+                </div>
+                <table class="bloqueo-tabla">
+                    <thead><tr><th>Folio</th><th>Concepto</th><th>Pagada</th><th class="der">Días sin comprobar</th><th class="der">Monto</th><th>Estado</th></tr></thead>
+                    <tbody>${b.pendientes.map(x => `<tr>
+                        <td><b>${escS(x.r.noControlDireccion)}</b></td>
+                        <td>${escS(x.r.conceptoPago)}</td>
+                        <td>${escS(x.r.fechaPago || '')}</td>
+                        <td class="der">${x.diasDesdePago}</td>
+                        <td class="der">${formatoMoneda(montoDe(x.r))}</td>
+                        <td>${etiquetaEstado(x.est)}</td>
+                    </tr>`).join('')}</tbody>
+                </table>
+                <p class="bloqueo-nota">En cuanto envíes tus comprobaciones y te queden menos de ${b.regla.limite} pendientes, el generador se desbloquea solo.</p>
+            </div>
+            <div class="bloqueo-pie">
+                <button type="button" class="sg-boton sg-boton-sec" onclick="actualizarBloqueoGenerador(this)">⟳ Ya comprobé, revisar de nuevo</button>
+                <a class="sg-boton sg-boton-rojo" href="control.html">📎 Ir a comprobar mis solicitudes</a>
+            </div>
+        </div>`;
+}
+
+function actualizarBloqueoGenerador(boton) {
+    if (boton) { boton.disabled = true; boton.innerText = 'Revisando...'; }
+    if (typeof sincronizarDatos === 'function') sincronizarDatos(() => revisarBloqueoGenerador());
+    else revisarBloqueoGenerador();
+}
+
 // ---------- Arranque de la pagina ----------
 (function iniciarGenerador() {
     const usuario = requerirSesion('generador');
@@ -459,6 +521,7 @@ function reimprimirSolicitud(noControl) {
 
     document.getElementById('fecha-sol').value = fechaHoyMX();
     aplicarUsuarioActivo(usuario);
+    revisarBloqueoGenerador();
     if (typeof iniciarCargaCombustible === 'function') iniciarCargaCombustible();
     actualizarUbicacionesPorFF();
     actualizarFormaPagoDinamica();
@@ -475,6 +538,7 @@ function reimprimirSolicitud(noControl) {
                 const sel = document.getElementById(ids[i]);
                 if ([...sel.options].some(o => o.value === antes[i])) sel.value = antes[i];
             };
+            revisarBloqueoGenerador();
             const u = obtenerSesion();
             llenarSelect('select-tipo-gasto', tiposGastoPermitidos(u));
             llenarSelect('select-ff', Object.keys(ubicacionesPermitidas(u)));

@@ -326,6 +326,18 @@
                     </table>
                 </div>
             </section>
+            <section class="tarjeta tarjeta-bloqueo">
+                <div class="tarjeta-titulo">
+                    <span>🔒 Personas con el generador bloqueado <span class="tarjeta-nota" id="nota-bloqueados"></span></span>
+                    <span class="tarjeta-nota">5 o más solicitudes pagadas con 6+ días sin comprobar · tienen 3 días más para comprobar</span>
+                </div>
+                <div class="tabla-scroll alto-chico">
+                    <table class="tabla">
+                        <thead><tr><th>Persona</th><th>Área</th><th class="der">Sin comprobar</th><th class="der">Monto</th><th>Bloqueada desde</th><th>Límite para comprobar</th><th>Le quedan</th><th>Folios</th></tr></thead>
+                        <tbody id="tabla-bloqueados"></tbody>
+                    </table>
+                </div>
+            </section>
             <section class="tarjeta tarjeta-naranja">
                 <div class="tarjeta-titulo"><span>Devueltas al solicitante, esperando que anexe lo que falta <span class="tarjeta-nota" id="nota-devueltas"></span></span></div>
                 <div class="tabla-scroll alto-chico">
@@ -429,6 +441,7 @@
     <script src="../js/comun/almacenamiento.js"></script>
     <script src="../js/comun/sesion.js"></script>
     <script src="../js/comun/usuarios-servicio.js"></script>
+    <script src="../js/comun/notificaciones.js"></script>
     <script src="../js/comun/comprobacion.js"></script>
     <script src="../js/comun/seguimiento.js"></script>
     <script src="../js/comun/detalle-solicitud.js"></script>

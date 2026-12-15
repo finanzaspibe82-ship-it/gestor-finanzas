@@ -6,6 +6,12 @@ let LISTA_USUARIOS = [];
 let ORIGEN_LISTA = 'base';
 let usuarioEditando = null; // id original del usuario que se edita (null = nuevo)
 
+// Accesos de administrador: solo Sistemas (acceso "usuarios") los puede dar o quitar.
+// El "editor de usuarios" crea y modifica usuarios, pero no toca estos accesos, no modifica
+// a usuarios de Sistemas, no elimina usuarios ni cambia el catalogo de conceptos.
+const ACCESOS_ADMIN = ['panel', 'usuarios', 'editor_usuarios'];
+function soySistemas() { return ((obtenerSesion() || {}).accesos || []).includes('usuarios'); }
+
 function esc(texto) {
     return String(texto == null ? '' : texto).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -17,6 +23,7 @@ function mostrarEstadoFirebase(resultado) {
     const btnBase = document.getElementById('btn-cargar-base');
     aviso.classList.add('hidden');
     btnBase.classList.add('hidden');
+    if (!soySistemas()) btnBase.style.display = 'none'; // cargar la lista base es solo para Sistemas
 
     if (!firebaseConfigurado()) {
         etiqueta.className = 'estado-firebase aviso';
@@ -77,7 +84,7 @@ function dibujarListaUsuarios() {
 
     cuerpo.innerHTML = visibles.map(u => `
         <tr class="${u.usuario === usuarioEditando ? 'seleccionado' : ''} ${u.activo ? '' : 'inactivo'}" onclick="editarUsuario('${esc(u.usuario)}')">
-            <td><b>${esc(u.usuario)}</b>${u.accesos.includes('usuarios') ? '<span class="etiqueta-admin">ADMIN</span>' : ''}</td>
+            <td><b>${esc(u.usuario)}</b>${u.accesos.includes('usuarios') ? '<span class="etiqueta-admin">SISTEMAS</span>' : ''}${u.accesos.includes('editor_usuarios') ? '<span class="etiqueta-editor">EDITOR</span>' : ''}</td>
             <td>${esc(u.nombre)}</td>
             <td>${esc(u.area)}</td>
             <td>${esc(textoUbicaciones(u))}</td>
@@ -237,8 +244,12 @@ function actualizarSeccionesPorAcceso() {
     const sistemas = !!document.querySelector('#u-accesos input[value="usuarios"]:checked');
     document.getElementById('u-secciones-panel-caja').classList.toggle('hidden', !(panel || sistemas));
     document.querySelectorAll('#u-secciones-panel input').forEach(chk => {
-        chk.disabled = sistemas;
+        chk.disabled = sistemas || !soySistemas();
         if (sistemas) chk.checked = true;
+    });
+    // El editor de usuarios no puede dar ni quitar accesos de administrador
+    document.querySelectorAll('#u-accesos input').forEach(chk => {
+        if (ACCESOS_ADMIN.includes(chk.value)) chk.disabled = !soySistemas() || EDITOR_BLOQUEADO;
     });
     document.getElementById('nota-secciones-panel').innerText = sistemas
         ? 'Con acceso a Usuarios (Sistemas) ve todas las secciones.'
@@ -250,8 +261,20 @@ function dibujarCasillasSeccionesPanel() {
         `<label class="opcion" title="${esc(sp.detalle)}"><input type="checkbox" value="${sp.id}"> ${esc(sp.titulo)}</label>`).join('');
 }
 
+// Bloquea todo el formulario (editor de usuarios viendo a un usuario de Sistemas)
+let EDITOR_BLOQUEADO = false;
+function bloquearFormulario(si) {
+    EDITOR_BLOQUEADO = si;
+    document.getElementById('nota-solo-sistemas').classList.toggle('hidden', !si);
+    document.querySelectorAll('#editor-usuario input, #editor-usuario select, #editor-usuario textarea').forEach(c => { if (si) c.disabled = true; else if (!ACCESOS_ADMIN.includes(c.value) || c.type !== 'checkbox') c.disabled = false; });
+    document.querySelectorAll('#editor-usuario button').forEach(b => { if (!/cancelarEdicion/.test(b.getAttribute('onclick') || '')) b.disabled = si; });
+    document.getElementById('btn-guardar').classList.toggle('hidden', si);
+    document.getElementById('btn-eliminar').classList.toggle('hidden', si || !soySistemas() || !usuarioEditando);
+}
+
 function nuevoUsuario() {
     usuarioEditando = null;
+    bloquearFormulario(false);
     ['u-nombre', 'u-area', 'u-jefe', 'u-usuario', 'u-password', 'u-prefijo'].forEach(id => document.getElementById(id).value = '');
     document.getElementById('u-empresa').value = 'PIBE';
     document.getElementById('u-activo').checked = true;
@@ -262,6 +285,7 @@ function nuevoUsuario() {
     document.getElementById('u-password').type = 'text';
     marcarAutomaticos(true);
     document.getElementById('btn-eliminar').classList.add('hidden');
+    actualizarSeccionesPorAcceso();
     mostrarEditor('NUEVO USUARIO');
     document.getElementById('u-nombre').focus();
 }
@@ -270,6 +294,7 @@ function editarUsuario(id) {
     const u = LISTA_USUARIOS.find(x => x.usuario === id);
     if (!u) return;
     usuarioEditando = u.usuario;
+    bloquearFormulario(false);
     document.getElementById('u-nombre').value = u.nombre;
     document.getElementById('u-area').value = u.area;
     document.getElementById('u-empresa').value = u.empresa || 'PIBE';
@@ -283,8 +308,11 @@ function editarUsuario(id) {
     prefijoManual = true;
     llenarPermisos(u);
     marcarAutomaticos(false);
-    document.getElementById('btn-eliminar').classList.remove('hidden');
+    document.getElementById('btn-eliminar').classList.toggle('hidden', !soySistemas());
     mostrarEditor('MODIFICAR USUARIO: ' + u.nombre + ' (' + u.area + ')');
+    // Un editor de usuarios solo puede consultar a los de Sistemas
+    if (!soySistemas() && u.accesos.includes('usuarios')) bloquearFormulario(true);
+    actualizarSeccionesPorAcceso();
 }
 
 function copiarPermisosDe(id) {
@@ -366,7 +394,7 @@ function validarUsuario(u) {
     // Evitar que Sistemas se quite a si mismo el acceso de administracion
     const sesion = obtenerSesion();
     if (usuarioEditando && sesion && usuarioEditando === sesion.usuario) {
-        if (!u.accesos.includes('usuarios')) errores.push('No puedes quitarte a ti mismo el acceso a USUARIOS.');
+        if (!u.accesos.includes('usuarios') && !u.accesos.includes('editor_usuarios')) errores.push('No puedes quitarte a ti mismo el acceso a USUARIOS.');
         if (!u.activo) errores.push('No puedes desactivar tu propio usuario.');
     }
     return errores;
@@ -380,6 +408,14 @@ async function guardarUsuarioActual() {
         return;
     }
     const u = leerFormulario();
+    if (!soySistemas()) {
+        // El editor conserva los accesos de administrador tal como estaban (no los puede cambiar)
+        const original = usuarioEditando ? LISTA_USUARIOS.find(x => x.usuario === usuarioEditando) : null;
+        if (original && original.accesos.includes('usuarios')) { alert('Solo Sistemas puede modificar a este usuario.'); return; }
+        const adminOriginal = ((original && original.accesos) || []).filter(a => ACCESOS_ADMIN.includes(a));
+        u.accesos = u.accesos.filter(a => !ACCESOS_ADMIN.includes(a)).concat(adminOriginal);
+        u.seccionesPanel = original ? original.seccionesPanel : SECCIONES_PANEL.map(sp => sp.id);
+    }
     const errores = validarUsuario(u);
     if (errores.length) {
         alert('Revisa lo siguiente:\n\n• ' + errores.join('\n• '));
@@ -422,6 +458,7 @@ async function guardarUsuarioActual() {
 
 async function eliminarUsuarioActual() {
     if (!usuarioEditando) return;
+    if (!soySistemas()) { alert('Solo Sistemas puede eliminar usuarios. Si ya no debe entrar, desmarca "Usuario activo".'); return; }
     const sesion = obtenerSesion();
     if (sesion && sesion.usuario === usuarioEditando) {
         alert('No puedes eliminar tu propio usuario.');
@@ -603,6 +640,7 @@ function contarUsuariosConConcepto(nombre) {
 }
 
 function abrirCatalogoConceptos() {
+    if (!soySistemas()) { alert('Solo Sistemas puede agregar o modificar conceptos del catálogo.'); return; }
     conceptoEditando = null;
     document.getElementById('buscar-catalogo').value = '';
     document.getElementById('nuevo-concepto-nombre').value = '';
@@ -739,6 +777,15 @@ async function eliminarConcepto(nombre) {
 // ---------------------------------------------------------------- Arranque
 (function iniciarUsuarios() {
     if (!requerirSesion('usuarios')) return;
+    if (!soySistemas()) {
+        // Editor de usuarios: sin catalogo ni lista base, y un aviso de lo que puede hacer
+        document.getElementById('btn-catalogo').style.display = 'none';
+        const aviso = document.createElement('div');
+        aviso.className = 'aviso-editor';
+        aviso.innerHTML = '✎ Entraste como <b>editor de usuarios</b>: puedes crear y modificar usuarios, sus accesos al generador, cuentas y control, tipos de gasto, ubicaciones y conceptos. Los accesos de administrador, los usuarios de Sistemas, eliminar usuarios y el catálogo de conceptos son solo para Sistemas.';
+        const editor = document.getElementById('editor-usuario');
+        editor.parentNode.insertBefore(aviso, editor.parentNode.firstChild);
+    }
     construirFormulario();
     activarAutollenado();
     recargarUsuarios().then(async () => {

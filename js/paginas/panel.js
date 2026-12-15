@@ -190,6 +190,7 @@ function aplicarFiltros() {
     dibujarGrafica(base, rango);
     dibujarGastosDelDia(base);
     dibujarAreas();
+    calcularBloqueados(REGISTROS); // con todas las solicitudes, sin filtros
     dibujarPersonas(base);
     dibujarAtrasadas(base);
     dibujarMovimientos();
@@ -480,7 +481,7 @@ function dibujarPersonas(base) {
             <td></td>
         </tr>` + g.filas.map(f => `
         <tr class="fila-persona ${f.p.clave === personaSel ? 'activa' : ''}" data-clave="${escPanel(f.p.clave)}" onclick="filtrarPorPersona(this.dataset.clave)" title="Ver solo a ${escPanel(f.p.nombre)}">
-            <td class="sangria"><b>${escPanel(f.p.nombre)}</b>${f.p.activo === false ? ' <span style="color:#9ca3af;">(inactivo)</span>' : ''}</td>
+            <td class="sangria"><b>${escPanel(f.p.nombre)}</b>${f.p.activo === false ? ' <span style="color:#9ca3af;">(inactivo)</span>' : ''}${BLOQUEADOS[f.p.clave] ? ' <span class="etiqueta-bloqueo" title="Generador bloqueado por no comprobar">🔒 BLOQUEADO</span>' : ''}</td>
             <td class="der">${f.n}</td>
             <td class="der">${celdaMontoBarra(f.monto, maxMonto, 110)}</td>
             <td class="der">${f.hoy ? formatoMoneda(f.hoy) : '—'}</td>
@@ -737,7 +738,37 @@ function comentarioSolicitante(r) {
     return envio ? envio.texto : '';
 }
 
+// Personas con el generador bloqueado (todas las fechas)
+let BLOQUEADOS = {};
+function calcularBloqueados(base) {
+    const porPersona = {};
+    base.forEach(x => (porPersona[x.persona] = porPersona[x.persona] || []).push(x.r));
+    BLOQUEADOS = {};
+    Object.entries(porPersona).forEach(([clave, regs]) => {
+        const b = revisarBloqueo(regs);
+        if (b.bloqueado) BLOQUEADOS[clave] = b;
+    });
+}
+
 function dibujarAreaComprobacion(base) {
+    // Se calcula con todas las solicitudes; aqui solo se respeta el filtro de area y persona
+    const fArea = document.getElementById('f-area').value, fPersona = document.getElementById('f-persona').value;
+    const bloqueados = Object.entries(BLOQUEADOS).map(([clave, b]) => ({ clave, b, p: PERSONAS[clave] || { nombre: clave, area: '' } }))
+        .filter(x => (!fArea || x.p.area === fArea) && (!fPersona || x.clave === fPersona))
+        .sort((a, b) => a.b.fechaLimite - b.b.fechaLimite);
+    document.getElementById('nota-bloqueados').innerText = `· ${bloqueados.length}`;
+    document.getElementById('tabla-bloqueados').innerHTML = bloqueados.map(({ clave, b, p }) => `
+        <tr class="fila-persona" data-clave="${escPanel(clave)}" onclick="filtrarPorPersona(this.dataset.clave)" title="Ver solo a ${escPanel(p.nombre)}">
+            <td><b>${escPanel(p.nombre)}</b></td>
+            <td>${escPanel(p.area)}</td>
+            <td class="der"><span class="atr-num">${b.pendientes.length}</span></td>
+            <td class="der">${formatoMoneda(b.pendientes.reduce((t, x) => t + montoDe(x.r), 0))}</td>
+            <td>${formatoFechaCorta(b.fechaBloqueo)}</td>
+            <td><b>${formatoFechaCorta(b.fechaLimite)}</b></td>
+            <td>${b.graciaVencida ? '<span class="etiqueta-bloqueo">PLAZO VENCIDO</span>' : `${b.diasRestantes} día(s)`}</td>
+            <td style="font-size:10.5px;">${b.pendientes.map(x => escPanel(x.r.noControlDireccion)).join(', ')}</td>
+        </tr>`).join('') || filaVacia(8, `✓ Nadie tiene el generador bloqueado (se bloquea con ${REGLA_BLOQUEO.limite} solicitudes pagadas con ${REGLA_BLOQUEO.dias}+ días sin comprobar).`);
+
     const revisar = base.filter(x => x.est.estado === 'REVISION')
         .sort((a, b) => fechaDe(a.r.fechaEnvioComprobacion) - fechaDe(b.r.fechaEnvioComprobacion));
     const devueltas = base.filter(x => x.est.estado === 'DEVUELTA').sort((a, b) => b.est.diasAtraso - a.est.diasAtraso);
