@@ -121,7 +121,7 @@ function volverACredenciales() {
 }
 
 function paginaInicialDe(u) {
-    const orden = ['generador', 'cuentas', 'control', 'panel', 'usuarios'];
+    const orden = ['generador', 'cuentas', 'control', 'panel', 'direccion', 'usuarios'];
     return orden.find(p => u.accesos.includes(p)) || (u.accesos.includes('editor_usuarios') ? 'usuarios' : 'generador');
 }
 

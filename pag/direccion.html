@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Actividad de Finanzas - PIBE LOGISTIC</title>
+    <link rel="icon" type="image/png" href="../image/FINANZAS.jpg">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="../css/estilos.css">
+    <link rel="stylesheet" href="../css/impresion.css">
+    <link rel="stylesheet" href="../css/panel.css">
+    <link rel="stylesheet" href="../css/seguimiento.css">
+    <link rel="stylesheet" href="../css/direccion.css">
+</head>
+<body class="p-4">
+
+    <!-- BARRA DE PESTANAS Y USUARIO ACTIVO (se dibuja desde js/comun/sesion.js) -->
+    <div id="barra-navegacion"></div>
+
+    <div class="panel viz-root">
+
+        <!-- ENCABEZADO -->
+        <div class="panel-encabezado">
+            <div class="panel-titulo">
+                <img src="../image/LOGO.jpg" alt="Logo PIBE LOGISTIC">
+                <div>
+                    <h1>ACTIVIDAD DE FINANZAS</h1>
+                    <p>Pagos autorizados, rechazos, revisión de comprobaciones y gastos · solo Dirección</p>
+                </div>
+            </div>
+            <div class="panel-acciones">
+                <span id="estado-datos" class="estado-datos">Cargando...</span>
+                <button class="boton boton-sec" onclick="exportarBitacoraCSV()">⬇ EXPORTAR BITÁCORA</button>
+                <button class="boton" onclick="cargarDireccion()">⟳ ACTUALIZAR</button>
+            </div>
+        </div>
+
+        <div id="aviso-direccion" class="aviso-panel oculto"></div>
+
+        <!-- FILTROS -->
+        <div class="filtros">
+            <div class="filtro">
+                <label for="d-periodo">Periodo</label>
+                <select id="d-periodo" onchange="alCambiarPeriodoDireccion()">
+                    <option value="semana">Últimos 7 días</option>
+                    <option value="mes" selected>Este mes</option>
+                    <option value="mes-anterior">Mes anterior</option>
+                    <option value="90">Últimos 90 días</option>
+                    <option value="anio">Este año</option>
+                    <option value="todo">Todo</option>
+                    <option value="personalizado">Personalizado...</option>
+                </select>
+            </div>
+            <div class="filtro oculto" id="d-caja-fechas">
+                <label>Del / al</label>
+                <div class="fechas">
+                    <input type="date" id="d-desde" onchange="dibujarDireccion()">
+                    <input type="date" id="d-hasta" onchange="dibujarDireccion()">
+                </div>
+            </div>
+            <div class="filtro">
+                <label for="d-persona">Persona de Finanzas</label>
+                <select id="d-persona" onchange="dibujarDireccion()"><option value="">Todas</option></select>
+            </div>
+            <div class="filtro">
+                <label for="d-forma">Forma de pago</label>
+                <select id="d-forma" onchange="dibujarDireccion()"><option value="">Todas</option></select>
+            </div>
+            <div class="filtro">
+                <label for="d-area">Área que solicita</label>
+                <select id="d-area" onchange="dibujarDireccion()"><option value="">Todas</option></select>
+            </div>
+            <button class="boton-limpiar" onclick="limpiarFiltrosDireccion()">Limpiar filtros</button>
+        </div>
+        <div class="texto-periodo" id="d-texto-periodo"></div>
+
+        <!-- INDICADORES -->
+        <div class="indicadores indicadores-6">
+            <div class="indicador">
+                <div class="ind-titulo">Pagos autorizados</div>
+                <div class="ind-valor" id="k-pag">$0.00</div>
+                <div class="ind-detalle" id="k-pag-det">0 pagos</div>
+            </div>
+            <div class="indicador indicador-alerta">
+                <div class="ind-titulo">Pagos rechazados</div>
+                <div class="ind-valor" id="k-rech">0</div>
+                <div class="ind-detalle" id="k-rech-det">$0.00</div>
+            </div>
+            <div class="indicador">
+                <div class="ind-titulo">Comprobaciones aprobadas</div>
+                <div class="ind-valor" id="k-apr">0</div>
+                <div class="ind-detalle" id="k-apr-det">$0.00</div>
+            </div>
+            <div class="indicador indicador-naranja">
+                <div class="ind-titulo">Comprobaciones devueltas</div>
+                <div class="ind-valor" id="k-dev">0</div>
+                <div class="ind-detalle" id="k-dev-det">—</div>
+            </div>
+            <div class="indicador">
+                <div class="ind-titulo">Días para pagar</div>
+                <div class="ind-valor" id="k-dpago">—</div>
+                <div class="ind-detalle">promedio, de la solicitud al pago</div>
+            </div>
+            <div class="indicador">
+                <div class="ind-titulo">Días para revisar</div>
+                <div class="ind-valor" id="k-drev">—</div>
+                <div class="ind-detalle">promedio, del envío de facturas a la respuesta</div>
+            </div>
+        </div>
+        <div class="pendientes-ahora" id="d-pendientes"></div>
+
+        <!-- GRAFICA EN EL TIEMPO -->
+        <section class="tarjeta">
+            <div class="tarjeta-titulo"><span>Montos autorizados y comprobados en el tiempo</span><span class="tarjeta-nota" id="nota-tiempo"></span></div>
+            <div class="grafica-caja"><div class="leyenda" id="leyenda-tiempo"></div><div id="g-tiempo" class="grafica-d"></div></div>
+        </section>
+
+        <div class="fila-dos">
+            <section class="tarjeta">
+                <div class="tarjeta-titulo"><span>Pagos autorizados por forma de pago</span><span class="tarjeta-nota" id="nota-forma"></span></div>
+                <div class="grafica-caja"><div id="g-forma" class="grafica-d"></div></div>
+            </section>
+            <section class="tarjeta">
+                <div class="tarjeta-titulo"><span>Actividad de cada persona de Finanzas</span><span class="tarjeta-nota">número de movimientos</span></div>
+                <div class="grafica-caja"><div class="leyenda" id="leyenda-personas"></div><div id="g-personas" class="grafica-d"></div></div>
+            </section>
+        </div>
+
+        <section class="tarjeta">
+            <div class="tarjeta-titulo"><span>Detalle por persona de Finanzas</span><span class="tarjeta-nota">en el periodo y filtros de arriba</span></div>
+            <div class="tabla-scroll">
+                <table class="tabla">
+                    <thead><tr>
+                        <th>Persona</th><th class="der">Pagos autorizados</th><th class="der">Monto autorizado</th><th class="der">Rechazos</th>
+                        <th class="der">Comprob. aprobadas</th><th class="der">Monto comprobado</th><th class="der">Devueltas</th>
+                        <th class="der">Días para pagar</th><th class="der">Días para revisar</th><th>Último movimiento</th>
+                    </tr></thead>
+                    <tbody id="t-personas"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <div class="fila-dos">
+            <section class="tarjeta">
+                <div class="tarjeta-titulo"><span>Gastos solicitados por concepto</span><span class="tarjeta-nota" id="nota-concepto"></span></div>
+                <div class="grafica-caja"><div id="g-concepto" class="grafica-d"></div></div>
+            </section>
+            <section class="tarjeta">
+                <div class="tarjeta-titulo"><span>Gastos solicitados por área</span><span class="tarjeta-nota" id="nota-area"></span></div>
+                <div class="grafica-caja"><div id="g-area" class="grafica-d"></div></div>
+            </section>
+        </div>
+
+        <!-- BITACORA -->
+        <section class="tarjeta">
+            <div class="tarjeta-titulo">
+                <span>Bitácora de movimientos de Finanzas <span class="tarjeta-nota" id="nota-bitacora"></span></span>
+                <input type="text" id="d-buscar" class="buscar-bitacora" placeholder="Buscar folio, persona, comentario..." oninput="dibujarBitacora()">
+            </div>
+            <div class="tabla-scroll alto-grande">
+                <table class="tabla">
+                    <thead><tr><th>Fecha y hora</th><th>Persona de Finanzas</th><th>Movimiento</th><th>Folio</th><th>Solicitante</th><th>Área</th><th>Forma de pago</th><th class="der">Monto</th><th>Comentario / referencia</th><th></th></tr></thead>
+                    <tbody id="t-bitacora"></tbody>
+                </table>
+            </div>
+            <div class="mas" id="d-mas"></div>
+        </section>
+    </div>
+
+    <div id="tooltip-grafica" class="tooltip-grafica" role="status" aria-live="polite"></div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script src="../js/firebase-config.js"></script>
+    <script src="../js/datos/usuarios.js"></script>
+    <script src="../js/datos/catalogos.js"></script>
+    <script src="../js/comun/utilidades.js"></script>
+    <script src="../js/comun/almacenamiento.js"></script>
+    <script src="../js/comun/sesion.js"></script>
+    <script src="../js/comun/usuarios-servicio.js"></script>
+    <script src="../js/comun/notificaciones.js"></script>
+    <script src="../js/comun/comprobacion.js"></script>
+    <script src="../js/comun/seguimiento.js"></script>
+    <script src="../js/comun/detalle-solicitud.js"></script>
+    <script src="../js/paginas/direccion.js"></script>
+</body>
+</html>

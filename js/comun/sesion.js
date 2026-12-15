@@ -6,17 +6,18 @@ const PAGINAS_SISTEMA = [
     { id: 'cuentas',   archivo: 'cuentas.html',   titulo: 'CUENTAS' },
     { id: 'control',   archivo: 'control.html',   titulo: 'CONTROL DE SOLICITUDES' },
     { id: 'panel',     archivo: 'panel.html',     titulo: 'PANEL ADMIN' },
+    { id: 'direccion', archivo: 'direccion.html', titulo: 'ACTIVIDAD FINANZAS' },
     { id: 'usuarios',  archivo: 'usuarios.html',  titulo: 'USUARIOS' }
 ];
 
 let PAGINA_ACTUAL = null;
 
-// Acceso a una pagina. Quien tiene USUARIOS (Sistemas) tambien ve el PANEL ADMIN.
+// Acceso a una pagina. Quien tiene USUARIOS (Sistemas) tambien ve el PANEL ADMIN y ACTIVIDAD FINANZAS.
 // El EDITOR DE USUARIOS entra a la pagina de usuarios, pero no es Sistemas (no ve el panel).
 function tieneAcceso(u, pagina) {
     const accesos = (u && u.accesos) || [];
     return accesos.includes(pagina) ||
-        (pagina === 'panel' && accesos.includes('usuarios')) ||
+        ((pagina === 'panel' || pagina === 'direccion') && accesos.includes('usuarios')) ||
         (pagina === 'usuarios' && accesos.includes('editor_usuarios'));
 }
 

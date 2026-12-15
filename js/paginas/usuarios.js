@@ -9,7 +9,7 @@ let usuarioEditando = null; // id original del usuario que se edita (null = nuev
 // Accesos de administrador: solo Sistemas (acceso "usuarios") los puede dar o quitar.
 // El "editor de usuarios" crea y modifica usuarios, pero no toca estos accesos, no modifica
 // a usuarios de Sistemas, no elimina usuarios ni cambia el catalogo de conceptos.
-const ACCESOS_ADMIN = ['panel', 'usuarios', 'editor_usuarios'];
+const ACCESOS_ADMIN = ['panel', 'direccion', 'usuarios', 'editor_usuarios'];
 function soySistemas() { return ((obtenerSesion() || {}).accesos || []).includes('usuarios'); }
 
 function esc(texto) {
