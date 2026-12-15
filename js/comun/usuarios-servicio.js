@@ -62,8 +62,30 @@ function completarUsuario(u) {
         tiposGasto: Array.isArray(u.tiposGasto) ? u.tiposGasto : [],
         accesos: Array.isArray(u.accesos) ? u.accesos : ['generador', 'cuentas', 'control'],
         conceptos: Array.isArray(u.conceptos) ? u.conceptos : [],
+        // Secciones del PANEL ADMIN que puede ver (si no tiene la lista, ve todas)
+        seccionesPanel: Array.isArray(u.seccionesPanel) && u.seccionesPanel.length
+            ? u.seccionesPanel.filter(id => SECCIONES_PANEL.some(sp => sp.id === id))
+            : SECCIONES_PANEL.map(sp => sp.id),
         activo: u.activo !== false
     };
+}
+
+// Secciones del PANEL ADMIN. Cada usuario con acceso al panel puede tener solo algunas.
+// Quien tiene acceso a USUARIOS (Sistemas) siempre ve todas.
+const SECCIONES_PANEL = [
+    { id: 'resumen',      titulo: 'Resumen',              detalle: 'Indicadores, gráfica, totales por área y persona, movimientos' },
+    { id: 'pago',         titulo: 'Área de pago',         detalle: 'Autorizar o rechazar pagos' },
+    { id: 'comprobacion', titulo: 'Área de comprobación', detalle: 'Revisar facturas: aprobar o regresar con comentario' },
+    { id: 'combustible',  titulo: 'Combustible y TAG',    detalle: 'Gastos de combustible y TAG, combustible de Operaciones' }
+];
+
+function seccionesPanelDe(u) {
+    if (!u) return [];
+    const accesos = u.accesos || [];
+    if (accesos.includes('usuarios')) return SECCIONES_PANEL.map(sp => sp.id);
+    if (!accesos.includes('panel')) return [];
+    const lista = Array.isArray(u.seccionesPanel) && u.seccionesPanel.length ? u.seccionesPanel : SECCIONES_PANEL.map(sp => sp.id);
+    return SECCIONES_PANEL.map(sp => sp.id).filter(id => lista.includes(id));
 }
 
 function leerCacheUsuarios() {

@@ -175,3 +175,20 @@
 @media (max-width: 1000px) {
     .indicadores-5, .indicadores-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ---------------- Accesos por seccion ---------------- */
+.pestanas-panel button.oculto { display: none; }
+.aviso-ok { background: #f0fdf4 !important; border-color: #86efac !important; color: #14532d !important; }
+.sg-caja.ap-caja { max-width: 980px; }
+.ap-t td:first-child { min-width: 260px; }
+.ap-agregar select { font-family: inherit; font-size: 12.5px; padding: 6px 8px; border: 1px solid #9ca3af; border-radius: 6px; color: #111827; background: #fff; max-width: 100%; }
+.ap-tabla { max-height: 55vh; overflow: auto; border: 1px solid #e5e7eb; border-radius: 8px; }
+.ap-t { width: 100%; border-collapse: collapse; font-size: 12px; }
+.ap-t th { position: sticky; top: 0; z-index: 1; background: #1e5631; color: #fff; font-size: 11px; padding: 8px; text-align: center; white-space: nowrap; }
+.ap-t th:first-child { text-align: left; }
+.ap-t td { padding: 7px 8px; border-bottom: 1px solid #f3f4f6; }
+.ap-t tbody tr:hover { background: #f9fafb; }
+.ap-c { text-align: center; }
+.ap-c input { width: 18px; height: 18px; cursor: pointer; }
+.ap-c input:disabled { cursor: not-allowed; }
+.ap-inactivo td { color: #9ca3af; }

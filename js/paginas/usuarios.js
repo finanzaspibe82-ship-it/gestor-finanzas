@@ -219,6 +219,7 @@ function mostrarEditor(titulo) {
 
 function llenarPermisos(u) {
     marcarCasillas('#u-accesos input', u.accesos);
+    marcarCasillas('#u-secciones-panel input', Array.isArray(u.seccionesPanel) && u.seccionesPanel.length ? u.seccionesPanel : SECCIONES_PANEL.map(sp => sp.id));
     marcarCasillas('#u-tipos-gasto input', u.tiposGasto);
     ponerUbicaciones(u.ubicaciones);
     marcarCasillas('#u-conceptos input', u.conceptos);
@@ -231,6 +232,22 @@ function actualizarSeccionesPorAcceso() {
     const genera = !!document.querySelector('#u-accesos input[value="generador"]:checked');
     ['sec-tipos', 'sec-ubicaciones', 'sec-conceptos'].forEach(id => document.getElementById(id).classList.toggle('no-aplica', !genera));
     document.getElementById('nota-sin-generador').classList.toggle('hidden', genera);
+    // Secciones del panel: solo si tiene Panel admin; Sistemas siempre ve todas
+    const panel = !!document.querySelector('#u-accesos input[value="panel"]:checked');
+    const sistemas = !!document.querySelector('#u-accesos input[value="usuarios"]:checked');
+    document.getElementById('u-secciones-panel-caja').classList.toggle('hidden', !(panel || sistemas));
+    document.querySelectorAll('#u-secciones-panel input').forEach(chk => {
+        chk.disabled = sistemas;
+        if (sistemas) chk.checked = true;
+    });
+    document.getElementById('nota-secciones-panel').innerText = sistemas
+        ? 'Con acceso a Usuarios (Sistemas) ve todas las secciones.'
+        : 'Sin Área de pago no puede pagar ni rechazar; sin Área de comprobación no puede aprobar ni regresar comprobaciones.';
+}
+
+function dibujarCasillasSeccionesPanel() {
+    document.getElementById('u-secciones-panel').innerHTML = SECCIONES_PANEL.map(sp =>
+        `<label class="opcion" title="${esc(sp.detalle)}"><input type="checkbox" value="${sp.id}"> ${esc(sp.titulo)}</label>`).join('');
 }
 
 function nuevoUsuario() {
@@ -304,6 +321,7 @@ function leerFormulario() {
         prefijoControl: val('u-prefijo').toUpperCase(),
         activo: document.getElementById('u-activo').checked,
         accesos: leerCasillas('#u-accesos input'),
+        seccionesPanel: leerCasillas('#u-secciones-panel input'),
         tiposGasto: leerCasillas('#u-tipos-gasto input'),
         ubicaciones: leerUbicaciones(),
         conceptos: leerCasillas('#u-conceptos input')
@@ -336,6 +354,9 @@ function validarUsuario(u) {
         if (repetido) { errores.push(`El prefijo ${u.prefijoControl} ya pertenece al área ${repetido.area} (${repetido.nombre}).`); marcar('u-prefijo'); }
     }
     if (!u.accesos.length) errores.push('Marca al menos un acceso al gestor.');
+    if (u.accesos.includes('panel') && !u.accesos.includes('usuarios') && !u.seccionesPanel.length) {
+        errores.push('Marca al menos una sección del Panel admin.');
+    }
     if (genera) {
         if (!u.tiposGasto.length) errores.push('Marca al menos un tipo de gasto.');
         if (!u.ubicaciones.length) errores.push('Marca al menos una ubicación (o TODAS).');
@@ -554,6 +575,7 @@ function marcarAutomaticos(esNuevo) {
 }
 
 function activarAutollenado() {
+    dibujarCasillasSeccionesPanel();
     document.querySelectorAll('#u-accesos input').forEach(chk => chk.addEventListener('change', actualizarSeccionesPorAcceso));
     document.getElementById('u-nombre').addEventListener('input', actualizarUsuarioAutomatico);
     ['input', 'change'].forEach(ev => document.getElementById('u-area').addEventListener(ev, () => {

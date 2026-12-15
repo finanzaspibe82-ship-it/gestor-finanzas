@@ -57,6 +57,9 @@ async function cargarPanel() {
 
     // Personas: todos los usuarios + quien aparezca en las solicitudes
     const resultadoUsuarios = await cargarUsuarios();
+    USUARIOS_PANEL = resultadoUsuarios.usuarios;
+    const yo = USUARIOS_PANEL.find(u => u.usuario === (obtenerSesion() || {}).usuario);
+    aplicarSeccionesPermitidas(seccionesPanelDe(yo || obtenerSesion()));
     PERSONAS = {};
     const porNombreArea = {};
     resultadoUsuarios.usuarios.forEach(u => {
@@ -506,11 +509,15 @@ function filtrarPorPersona(clave) {
 function botonAccion(x) {
     const f = escPanel(x.folio);
     switch (x.est.estado) {
-        case 'PAGO_PENDIENTE': return `<button class="mini-boton pagar" data-folio="${f}" onclick="pagarSolicitud(this.dataset.folio)">$ Pagar</button>`;
+        case 'PAGO_PENDIENTE': if (!puedeVer('pago')) return '';
+            return `<button class="mini-boton pagar" data-folio="${f}" onclick="pagarSolicitud(this.dataset.folio)">$ Pagar</button>`;
         case 'PENDIENTE': case 'ATRASADA': case 'DEVUELTA': case 'REVISION':
+            if (!puedeVer('comprobacion')) return '';
             return `<button class="mini-boton revisar" data-folio="${f}" onclick="revisarComprobacion(this.dataset.folio)">${x.est.estado === 'REVISION' ? 'Revisar' : 'Comprobación'}</button>`;
-        case 'COMPROBADA': return `<button class="mini-boton deshacer" data-folio="${f}" onclick="revisarComprobacion(this.dataset.folio)">Archivos</button>`;
-        case 'RECHAZADA': return `<button class="mini-boton deshacer" data-folio="${f}" onclick="regresarAPendiente(this.dataset.folio)" title="Volver a ponerla pendiente de pago">Reconsiderar</button>`;
+        case 'COMPROBADA': if (!puedeVer('comprobacion')) return '';
+            return `<button class="mini-boton deshacer" data-folio="${f}" onclick="revisarComprobacion(this.dataset.folio)">Archivos</button>`;
+        case 'RECHAZADA': if (!puedeVer('pago')) return '';
+            return `<button class="mini-boton deshacer" data-folio="${f}" onclick="regresarAPendiente(this.dataset.folio)" title="Volver a ponerla pendiente de pago">Reconsiderar</button>`;
         default: return '';
     }
 }
@@ -596,11 +603,33 @@ function exportarMovimientosCSV() {
 // ---------------------------------------------------------------- Pestanas
 const PESTANAS_PANEL = ['resumen', 'pago', 'comprobacion', 'combustible'];
 let PESTANA_ACTUAL = 'resumen';
+let SECCIONES_PERMITIDAS = PESTANAS_PANEL.slice(); // las que puede ver el usuario actual
+let USUARIOS_PANEL = [];                            // usuarios completos (para el editor de accesos)
+
+function puedeVer(seccion) { return SECCIONES_PERMITIDAS.includes(seccion); }
+function esSistemas() { return ((obtenerSesion() || {}).accesos || []).includes('usuarios'); }
+
+// Oculta las pestanas que no le tocan y, si estaba en una de ellas, lo manda a la primera permitida
+function aplicarSeccionesPermitidas(secciones) {
+    SECCIONES_PERMITIDAS = secciones.length ? secciones : [];
+    document.querySelectorAll('.pestanas-panel button').forEach(b => b.classList.toggle('oculto', !puedeVer(b.dataset.pestana)));
+    document.querySelectorAll('[data-ir]').forEach(c => c.classList.toggle('indicador-clic', puedeVer(c.dataset.ir)));
+    document.getElementById('boton-accesos-panel').classList.toggle('oculto', !esSistemas());
+    const sin = document.getElementById('sin-secciones');
+    sin.classList.toggle('oculto', SECCIONES_PERMITIDAS.length > 0);
+    if (!SECCIONES_PERMITIDAS.length) {
+        document.querySelectorAll('[data-vista]').forEach(v => v.classList.add('oculto'));
+        return;
+    }
+    if (!puedeVer(PESTANA_ACTUAL)) mostrarPestana(SECCIONES_PERMITIDAS[0], false);
+}
 
 function clavePestana() { return 'pibe_panel_pestana_' + ((obtenerSesion() || {}).usuario || ''); }
 
 function mostrarPestana(nombre, guardar) {
     if (!PESTANAS_PANEL.includes(nombre)) nombre = 'resumen';
+    if (!puedeVer(nombre)) nombre = SECCIONES_PERMITIDAS[0];
+    if (!nombre) return;
     PESTANA_ACTUAL = nombre;
     document.querySelectorAll('[data-vista]').forEach(v => v.classList.toggle('oculto', v.dataset.vista !== nombre));
     document.querySelectorAll('.pestanas-panel button').forEach(b => {
@@ -617,7 +646,8 @@ function mostrarPestana(nombre, guardar) {
 
 function iniciarPestanas() {
     document.querySelectorAll('.pestanas-panel button').forEach(b => b.onclick = () => mostrarPestana(b.dataset.pestana));
-    document.querySelectorAll('[data-ir]').forEach(c => c.onclick = () => mostrarPestana(c.dataset.ir));
+    document.querySelectorAll('[data-ir]').forEach(c => c.onclick = () => { if (puedeVer(c.dataset.ir)) mostrarPestana(c.dataset.ir); });
+    aplicarSeccionesPermitidas(seccionesPanelDe(obtenerSesion()));
     let inicial = location.hash.replace('#', '');
     if (!PESTANAS_PANEL.includes(inicial)) {
         try { inicial = localStorage.getItem(clavePestana()) || 'resumen'; } catch (e) { inicial = 'resumen'; }
@@ -625,7 +655,7 @@ function iniciarPestanas() {
     mostrarPestana(inicial, false);
     window.addEventListener('hashchange', () => {
         const h = location.hash.replace('#', '');
-        if (PESTANAS_PANEL.includes(h) && h !== PESTANA_ACTUAL) mostrarPestana(h);
+        if (PESTANAS_PANEL.includes(h) && h !== PESTANA_ACTUAL && puedeVer(h)) mostrarPestana(h);
     });
 }
 
@@ -892,6 +922,7 @@ function fechaISOHoy() {
 }
 
 async function pagarSolicitud(folio) {
+    if (!puedeVer('pago')) return;
     const x = registroDe(folio);
     if (!x || !requiereFirebase()) return;
     const reg = await pedirDatos({
@@ -912,6 +943,7 @@ async function pagarSolicitud(folio) {
 }
 
 async function rechazarSolicitud(folio) {
+    if (!puedeVer('pago')) return;
     const x = registroDe(folio);
     if (!x || !requiereFirebase()) return;
     const reg = await pedirDatos({
@@ -929,6 +961,7 @@ async function rechazarSolicitud(folio) {
 }
 
 async function regresarAPendiente(folio) {
+    if (!puedeVer('pago')) return;
     const x = registroDe(folio);
     if (!x || !requiereFirebase()) return;
     const reg = await pedirDatos({
@@ -943,9 +976,126 @@ async function regresarAPendiente(folio) {
 }
 
 function revisarComprobacion(folio) {
+    if (!puedeVer('comprobacion')) return;
     const x = registroDe(folio);
     if (!x || !requiereFirebase()) return;
     abrirVisorComprobantes(x.r, { modo: 'finanzas', nombrePersona: nombrePersona(x), alTerminar: reg => aplicarRegistroNuevo(reg) });
+}
+
+// ---------------------------------------------------------------- Accesos por seccion (solo Sistemas)
+// Tabla de personas x secciones del panel. Se guarda en cada usuario (usuarios/<id>/seccionesPanel).
+async function abrirAccesosPanel() {
+    if (!esSistemas()) return;
+    if (!obtenerBaseDatos()) { alert('Para cambiar accesos se necesita conexión con Firebase.'); return; }
+    const res = await cargarUsuarios();
+    USUARIOS_PANEL = res.usuarios;
+    const enPanel = new Set(USUARIOS_PANEL.filter(u => u.accesos.includes('panel') || u.accesos.includes('usuarios')).map(u => u.usuario));
+    // Cambios en memoria: usuario -> { secciones: Set, panel: bool }
+    const cambios = {};
+    USUARIOS_PANEL.forEach(u => cambios[u.usuario] = { secciones: new Set(seccionesPanelDe({ ...u, accesos: [...u.accesos, 'panel'] })), panel: enPanel.has(u.usuario) });
+
+    const capa = abrirCapa(`
+        <div class="sg-cab"><b>⚙ Accesos al Panel admin por sección</b><button class="sg-x" data-cerrar title="Cerrar">✕</button></div>
+        <div class="sg-cuerpo">
+            <div class="sg-mensaje sg-mensaje-azul">
+                Marca qué secciones ve cada persona. Quien no tenga <b>Área de pago</b> no puede pagar ni rechazar; quien no tenga
+                <b>Área de comprobación</b> no puede aprobar ni regresar comprobaciones. Sistemas (acceso a Usuarios) siempre ve todo.
+                Los cambios aplican cuando la persona abre o recarga el panel.
+            </div>
+            <div class="ap-agregar">
+                <select data-agregar><option value="">+ Dar acceso al panel a otra persona...</option></select>
+            </div>
+            <div class="ap-tabla" data-tabla></div>
+            <div class="sg-error oculto-sg"></div>
+            <div class="sg-trabajando oculto-sg"></div>
+        </div>
+        <div class="sg-pie">
+            <button class="sg-boton sg-boton-sec" data-cerrar>Cancelar</button>
+            <button class="sg-boton sg-boton-verde" data-guardar>Guardar accesos</button>
+        </div>`, 'sg-caja ap-caja');
+    capa.querySelectorAll('[data-cerrar]').forEach(b => b.onclick = cerrarCapa);
+    const error = capa.querySelector('.sg-error');
+    const selAgregar = capa.querySelector('[data-agregar]');
+
+    function dibujar() {
+        const filas = USUARIOS_PANEL.filter(u => cambios[u.usuario].panel)
+            .sort((a, b) => (b.accesos.includes('usuarios') - a.accesos.includes('usuarios')) || a.area.localeCompare(b.area) || a.nombre.localeCompare(b.nombre));
+        capa.querySelector('[data-tabla]').innerHTML = `<table class="ap-t">
+            <thead><tr><th>Persona</th>${SECCIONES_PANEL.map(sp => `<th title="${escPanel(sp.detalle)}">${escPanel(sp.titulo)}</th>`).join('')}<th></th></tr></thead>
+            <tbody>${filas.map(u => {
+                const sistemas = u.accesos.includes('usuarios');
+                const c = cambios[u.usuario];
+                return `<tr class="${u.activo ? '' : 'ap-inactivo'}">
+                    <td><b>${escPanel(u.nombre)}</b><br><span class="texto-chico">${escPanel(u.usuario)} · ${escPanel(u.area)}${sistemas ? ' · SISTEMAS' : ''}${u.activo ? '' : ' · INACTIVO'}</span></td>
+                    ${SECCIONES_PANEL.map(sp => `<td class="ap-c"><input type="checkbox" data-u="${escPanel(u.usuario)}" data-s="${sp.id}"
+                        ${sistemas || c.secciones.has(sp.id) ? 'checked' : ''} ${sistemas ? 'disabled title="Sistemas siempre ve todo"' : ''}></td>`).join('')}
+                    <td>${sistemas ? '' : `<button class="mini-boton deshacer" data-quitar="${escPanel(u.usuario)}" title="Quitarle el acceso al panel">Quitar</button>`}</td>
+                </tr>`;
+            }).join('')}</tbody></table>`;
+        capa.querySelectorAll('[data-s]').forEach(ch => ch.onchange = () => {
+            error.classList.add('oculto-sg');
+            const set = cambios[ch.dataset.u].secciones;
+            if (ch.checked) set.add(ch.dataset.s); else set.delete(ch.dataset.s);
+        });
+        capa.querySelectorAll('[data-quitar]').forEach(b => b.onclick = () => { cambios[b.dataset.quitar].panel = false; dibujar(); });
+        selAgregar.innerHTML = '<option value="">+ Dar acceso al panel a otra persona...</option>' +
+            USUARIOS_PANEL.filter(u => u.activo && !cambios[u.usuario].panel).sort((a, b) => a.nombre.localeCompare(b.nombre))
+                .map(u => `<option value="${escPanel(u.usuario)}">${escPanel(u.nombre)} (${escPanel(u.usuario)} · ${escPanel(u.area)})</option>`).join('');
+    }
+    selAgregar.onchange = () => {
+        const id = selAgregar.value;
+        if (!id) return;
+        cambios[id].panel = true;
+        if (!cambios[id].secciones.size) SECCIONES_PANEL.forEach(sp => cambios[id].secciones.add(sp.id));
+        dibujar();
+    };
+
+    capa.querySelector('[data-guardar]').onclick = async () => {
+        error.classList.add('oculto-sg');
+        // Que pasaria con cada usuario
+        const porGuardar = [];
+        const problemas = [];
+        USUARIOS_PANEL.forEach(u => {
+            if (u.accesos.includes('usuarios')) return;
+            const c = cambios[u.usuario];
+            const teniaPanel = u.accesos.includes('panel');
+            const secciones = SECCIONES_PANEL.map(sp => sp.id).filter(id => c.secciones.has(id));
+            if (c.panel && !secciones.length) { problemas.push(`${u.nombre}: marca al menos una sección o usa "Quitar".`); return; }
+            if (!c.panel && teniaPanel && u.accesos.length === 1) { problemas.push(`${u.nombre}: solo tiene acceso al panel; si se lo quitas no podrá entrar. Desactívalo en Usuarios.`); return; }
+            const antes = seccionesPanelDe(u).join(',');
+            if (c.panel !== teniaPanel || (c.panel && secciones.join(',') !== antes)) porGuardar.push({ u, panel: c.panel, secciones });
+        });
+        if (problemas.length) { error.innerHTML = problemas.map(escPanel).join('<br>'); error.classList.remove('oculto-sg'); return; }
+        if (!porGuardar.length) { cerrarCapa(); return; }
+        ocupado(capa, true, `Guardando ${porGuardar.length} usuario(s)...`);
+        try {
+            // Leer de nuevo para no pisar cambios hechos mientras tanto en la pestaña Usuarios
+            const frescos = (await cargarUsuarios()).usuarios;
+            for (const { u, panel, secciones } of porGuardar) {
+                const actual = frescos.find(x => x.usuario === u.usuario) || u;
+                const accesos = actual.accesos.filter(a => a !== 'panel');
+                if (panel) accesos.splice(Math.min(3, accesos.length), 0, 'panel');
+                await guardarUsuarioRemoto({ ...actual, accesos, seccionesPanel: panel ? secciones : actual.seccionesPanel });
+            }
+            cerrarCapa();
+            mostrarAvisoGuardado(`Accesos guardados para ${porGuardar.length} persona(s).`);
+            cargarPanel();
+        } catch (e) {
+            console.error(e);
+            ocupado(capa, false);
+            error.textContent = 'No se pudo guardar: ' + e.message;
+            error.classList.remove('oculto-sg');
+        }
+    };
+    dibujar();
+}
+
+function mostrarAvisoGuardado(texto) {
+    const aviso = document.getElementById('aviso-panel');
+    aviso.innerHTML = '✓ ' + escPanel(texto);
+    aviso.classList.remove('oculto');
+    aviso.classList.add('aviso-ok');
+    setTimeout(() => { aviso.classList.add('oculto'); aviso.classList.remove('aviso-ok'); }, 4000);
 }
 
 // ---------------------------------------------------------------- Arranque

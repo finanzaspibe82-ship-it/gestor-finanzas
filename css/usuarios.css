@@ -206,3 +206,9 @@
 
 /* Ocultar elementos aunque Tailwind no cargue */
 .hidden { display: none !important; }
+
+/* Secciones del panel (debajo de Accesos) */
+.secciones-panel { margin: 0 12px 12px; padding: 10px; border: 1px dashed #93c5fd; border-radius: 6px; background: #f8fbff; }
+.secciones-panel.hidden { display: none; }
+.secciones-panel-titulo { font-size: 10.5px; font-weight: bold; color: #1e3a8a; margin-bottom: 6px; letter-spacing: .3px; }
+.secciones-panel-nota { font-size: 10.5px; color: #4b5563; margin-top: 6px; }

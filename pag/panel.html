@@ -30,6 +30,7 @@
             </div>
             <div class="panel-acciones">
                 <span id="estado-datos" class="estado-datos">Cargando...</span>
+                <button class="boton boton-sec oculto" id="boton-accesos-panel" onclick="abrirAccesosPanel()" title="Elegir qué secciones del panel ve cada persona">⚙ ACCESOS DEL PANEL</button>
                 <button class="boton boton-sec" onclick="exportarMovimientosCSV()">⬇ EXPORTAR CSV</button>
                 <button class="boton" onclick="cargarPanel()">⟳ ACTUALIZAR</button>
             </div>
@@ -95,6 +96,8 @@
             <button class="boton-limpiar" onclick="limpiarFiltros()">Limpiar filtros</button>
         </div>
         <p class="texto-periodo" id="texto-periodo"></p>
+
+        <div id="sin-secciones" class="aviso-panel oculto">No tienes ninguna sección del panel asignada. Pide a Sistemas que te dé acceso.</div>
 
         <!-- ================================================= PESTANA: RESUMEN -->
         <div data-vista="resumen">
