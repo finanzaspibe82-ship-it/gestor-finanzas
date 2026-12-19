@@ -48,3 +48,14 @@
 
 @media (max-width: 1200px) { .indicadores-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .indicadores-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Ventana del reporte en presentacion */
+.sg-caja.rep-caja { max-width: 640px; }
+.rep-opciones { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.rep-opcion { display: flex; gap: 10px; align-items: flex-start; padding: 7px 10px; border: 1px solid #e5e7eb; border-radius: 6px; cursor: pointer; font-size: 12.5px; text-transform: none; color: #111827; letter-spacing: 0; }
+.rep-opcion:hover { background: #f9fafb; }
+.rep-opcion input { margin-top: 2px; width: 16px; height: 16px; flex-shrink: 0; }
+.rep-opcion span { display: flex; flex-direction: column; gap: 1px; }
+.rep-opcion i { font-style: normal; font-size: 11px; color: #6b7280; }
+.rep-botones { display: flex; gap: 6px; margin-top: 6px; }
+.sg-campo select { font-family: inherit; font-size: 13px; padding: 7px 9px; border: 1px solid #9ca3af; border-radius: 6px; color: #111827; background: #fff; }

@@ -269,6 +269,13 @@ function verDetalleSolicitud(noControl, registroDirecto) {
                     <span class="text-[8.5px] mt-0.5 font-bold">NOMBRE Y FIRMA</span>
                 </div>
             </div>
+
+            <!-- CONTROL DEL FORMATO (va en la hoja impresa) -->
+            <div class="flex justify-between items-center border-t border-gray-400" style="font-size: 8.5px; color: #374151; margin-top: 6mm; padding-top: 1.5mm;">
+                <span>Rev. 1.0</span>
+                <span>Fecha Revisión: 13-Jul-2022</span>
+                <span style="font-weight: bold;">FO-FIN-01/PR03</span>
+            </div>
         </div>
     `;
 
